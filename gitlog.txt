@@ -1,0 +1,193 @@
+* cf0846d 2026-04-23 18:36 EDT Implemented game logic functions in game.ml| 
+|  .ocamlformat     |   6 ++
+|  AUTHORS.md       |   4 ++
+|  bin/main.ml      |   3 +
+|  lib/card.ml      |  30 +++++----
+|  lib/card.mli     |  18 +++---
+|  lib/game.ml      | 152 +++++++++++++++++++++++++++++++++++++---------
+|  lib/game.mli     |  19 ++++--
+|  test/test_uno.ml | 175 +++++++++++++++++++++++++++++++++++++++++++++++------
+|  8 files changed, 336 insertions(+), 71 deletions(-)
+
+*   1e0990a 2026-04-21 01:37 EDT Merge pull request #3 from cmj95/sam
+|\  
+| * 0a38a0d 2026-04-21 01:36 EDT started implementing game state file
+|/  |   
+|    lib/dune     |  2 +-
+|    lib/game.ml  | 76 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+|    lib/game.mli | 18 ++++++++++++++
+|    3 files changed, 95 insertions(+), 1 deletion(-)
+
+*   e5ff1c6 2026-04-21 00:11 EDT Merge pull request #2 from cmj95/sam
+|\  
+| * 1ec83e5 2026-04-21 00:11 EDT Stop tracking _build directory
+|/  |   
+|    .gitignore                                       |   3 ++
+|    ...est-test_uno-fde851b107f72facb8908a1d75f17eeb |   0
+|    _build/.db                                       | Bin 3002 -> 0 bytes
+|    _build/.digest-db                                | Bin 11923 -> 0 bytes
+|    _build/.filesystem-clock                         |   1 -
+|    _build/.lock                                     |   0
+|    _build/.sandbox/.hg/requires                     |   1 -
+|    _build/default/.dune/configurator                |   2 -
+|    _build/default/.dune/configurator.v2             |   1 -
+|    _build/default/META.uno                          |   0
+|    _build/default/README.md                         |   7 ----
+|    .../bin/.main.eobjs/byte/dune__exe__Main.cmi     | Bin 205 -> 0 bytes
+|    .../bin/.main.eobjs/byte/dune__exe__Main.cmti    | Bin 2540 -> 0 bytes
+|    .../bin/.main.eobjs/native/dune__exe__Main.cmx   | Bin 216 -> 0 bytes
+|    .../bin/.main.eobjs/native/dune__exe__Main.o     | Bin 1696 -> 0 bytes
+|    _build/default/bin/.merlin-conf/exe-main         | Bin 733 -> 0 bytes
+|    _build/default/bin/main.exe                      | Bin 1702224 -> 0 bytes
+|    _build/default/bin/main.ml                       |   2 -
+|    _build/default/bin/main.mli                      |   1 -
+|    _build/default/lib/.merlin-conf/lib-uno          | Bin 781 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmi        | Bin 182 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmo        | Bin 2063 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmt        | Bin 2713 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmi  | Bin 1116 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmo  | Bin 7030 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmt  | Bin 15377 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmti | Bin 7444 -> 0 bytes
+|    _build/default/lib/.uno.objs/native/uno.cmx      | Bin 109 -> 0 bytes
+|    _build/default/lib/.uno.objs/native/uno.o        | Bin 1600 -> 0 bytes
+|    .../default/lib/.uno.objs/native/uno__Card.cmx   | Bin 364 -> 0 bytes
+|    _build/default/lib/.uno.objs/native/uno__Card.o  | Bin 9112 -> 0 bytes
+|    .../lib/.uno.objs/uno__Card.impl.all-deps        |   0
+|    _build/default/lib/.uno.objs/uno__Card.impl.d    |   1 -
+|    .../lib/.uno.objs/uno__Card.intf.all-deps        |   0
+|    _build/default/lib/.uno.objs/uno__Card.intf.d    |   1 -
+|    _build/default/lib/card.ml                       |  39 -------------------
+|    _build/default/lib/card.mli                      |  24 ------------
+|    _build/default/lib/uno.a                         | Bin 11550 -> 0 bytes
+|    _build/default/lib/uno.cma                       | Bin 9067 -> 0 bytes
+|    _build/default/lib/uno.cmxa                      | Bin 451 -> 0 bytes
+|    _build/default/lib/uno.cmxs                      | Bin 24904 -> 0 bytes
+|    _build/default/lib/uno.ml-gen                    |   4 --
+|    _build/default/test/.merlin-conf/exe-test_uno    | Bin 1074 -> 0 bytes
+|    .../.test_uno.eobjs/byte/dune__exe__Test_uno.cmi | Bin 213 -> 0 bytes
+|    .../byte/dune__exe__Test_uno.cmti                | Bin 2867 -> 0 bytes
+|    .../native/dune__exe__Test_uno.cmx               | Bin 1388 -> 0 bytes
+|    .../.test_uno.eobjs/native/dune__exe__Test_uno.o | Bin 9840 -> 0 bytes
+|    _build/default/test/test_uno.exe                 | Bin 4730952 -> 0 bytes
+|    _build/default/test/test_uno.ml                  |  29 --------------
+|    _build/default/test/test_uno.mli                 |   1 -
+|    _build/default/uno.dune-package                  |   4 --
+|    _build/default/uno.install                       |  11 ------
+|    _build/default/uno.opam                          |  32 ---------------
+|    _build/install/default/bin/uno                   |   1 -
+|    _build/install/default/doc/uno/README.md         |   1 -
+|    _build/install/default/lib/uno/META              |   1 -
+|    _build/install/default/lib/uno/dune-package      |   1 -
+|    _build/install/default/lib/uno/opam              |   1 -
+|    _build/trace.csexp                               |   4 --
+|    59 files changed, 3 insertions(+), 170 deletions(-)
+
+*   d87e8d3 2026-04-21 00:01 EDT Merge pull request #1 from cmj95/Hasset
+|\  
+| * 79810b5 2026-04-20 23:59 EDT created dune project files, inilized deck ofcards with all colors and numbers, created a card to string method| | 
+| |  ...est-test_uno-fde851b107f72facb8908a1d75f17eeb |   0
+| |  _build/.db                                       | Bin 2892 -> 3002 bytes
+| |  _build/.digest-db                                | Bin 11813 -> 11923 bytes
+| |  _build/.sandbox/.hg/requires                     |   1 +
+| |  .../native/dune__exe__Test_uno.cmx               | Bin 200 -> 1388 bytes
+| |  .../.test_uno.eobjs/native/dune__exe__Test_uno.o | Bin 1728 -> 9840 bytes
+| |  _build/default/test/test_uno.exe                 | Bin 3440376 -> 4730952 bytes
+| |  _build/default/test/test_uno.ml                  |  29 +++++++++++++++++++
+| |  _build/trace.csexp                               |   5 +++-
+| |  test/test_uno.ml                                 |  29 +++++++++++++++++++
+| |  10 files changed, 63 insertions(+), 1 deletion(-)
+
+| * 87c689d 2026-04-20 01:41 EDT created dune project files, inilized deck ofcards with all colors and numbers, created a card to string method
+|/  |   
+|    INSTALL.md                                       |   0
+|    _build/.db                                       | Bin 0 -> 2892 bytes
+|    _build/.digest-db                                | Bin 0 -> 11813 bytes
+|    _build/.filesystem-clock                         |   1 +
+|    _build/.lock                                     |   0
+|    _build/default/.dune/configurator                |   2 +
+|    _build/default/.dune/configurator.v2             |   1 +
+|    _build/default/META.uno                          |   0
+|    _build/default/README.md                         |   7 ++++
+|    .../bin/.main.eobjs/byte/dune__exe__Main.cmi     | Bin 0 -> 205 bytes
+|    .../bin/.main.eobjs/byte/dune__exe__Main.cmti    | Bin 0 -> 2540 bytes
+|    .../bin/.main.eobjs/native/dune__exe__Main.cmx   | Bin 0 -> 216 bytes
+|    .../bin/.main.eobjs/native/dune__exe__Main.o     | Bin 0 -> 1696 bytes
+|    _build/default/bin/.merlin-conf/exe-main         | Bin 0 -> 733 bytes
+|    _build/default/bin/main.exe                      | Bin 0 -> 1702224 bytes
+|    _build/default/bin/main.ml                       |   2 +
+|    _build/default/bin/main.mli                      |   1 +
+|    _build/default/lib/.merlin-conf/lib-uno          | Bin 0 -> 781 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmi        | Bin 0 -> 182 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmo        | Bin 0 -> 2063 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmt        | Bin 0 -> 2713 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmi  | Bin 0 -> 1116 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmo  | Bin 0 -> 7030 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmt  | Bin 0 -> 15377 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmti | Bin 0 -> 7444 bytes
+|    _build/default/lib/.uno.objs/native/uno.cmx      | Bin 0 -> 109 bytes
+|    _build/default/lib/.uno.objs/native/uno.o        | Bin 0 -> 1600 bytes
+|    .../default/lib/.uno.objs/native/uno__Card.cmx   | Bin 0 -> 364 bytes
+|    _build/default/lib/.uno.objs/native/uno__Card.o  | Bin 0 -> 9112 bytes
+|    .../lib/.uno.objs/uno__Card.impl.all-deps        |   0
+|    _build/default/lib/.uno.objs/uno__Card.impl.d    |   1 +
+|    .../lib/.uno.objs/uno__Card.intf.all-deps        |   0
+|    _build/default/lib/.uno.objs/uno__Card.intf.d    |   1 +
+|    _build/default/lib/card.ml                       |  39 +++++++++++++++++++
+|    _build/default/lib/card.mli                      |  24 ++++++++++++
+|    _build/default/lib/uno.a                         | Bin 0 -> 11550 bytes
+|    _build/default/lib/uno.cma                       | Bin 0 -> 9067 bytes
+|    _build/default/lib/uno.cmxa                      | Bin 0 -> 451 bytes
+|    _build/default/lib/uno.cmxs                      | Bin 0 -> 24904 bytes
+|    _build/default/lib/uno.ml-gen                    |   4 ++
+|    _build/default/test/.merlin-conf/exe-test_uno    | Bin 0 -> 1074 bytes
+|    .../.test_uno.eobjs/byte/dune__exe__Test_uno.cmi | Bin 0 -> 213 bytes
+|    .../byte/dune__exe__Test_uno.cmti                | Bin 0 -> 2867 bytes
+|    .../native/dune__exe__Test_uno.cmx               | Bin 0 -> 200 bytes
+|    .../.test_uno.eobjs/native/dune__exe__Test_uno.o | Bin 0 -> 1728 bytes
+|    _build/default/test/test_uno.exe                 | Bin 0 -> 3440376 bytes
+|    _build/default/test/test_uno.ml                  |   0
+|    _build/default/test/test_uno.mli                 |   1 +
+|    _build/default/uno.dune-package                  |   4 ++
+|    _build/default/uno.install                       |  11 ++++++
+|    _build/default/uno.opam                          |  32 +++++++++++++++
+|    _build/install/default/bin/uno                   |   1 +
+|    _build/install/default/doc/uno/README.md         |   1 +
+|    _build/install/default/lib/uno/META              |   1 +
+|    _build/install/default/lib/uno/dune-package      |   1 +
+|    _build/install/default/lib/uno/opam              |   1 +
+|    _build/trace.csexp                               |   1 +
+|    bin/dune                                         |   4 ++
+|    bin/main.ml                                      |   2 +
+|    dune-project                                     |  26 +++++++++++++
+|    lib/card.ml                                      |  39 +++++++++++++++++++
+|    lib/card.mli                                     |  24 ++++++++++++
+|    lib/dune                                         |   3 ++
+|    test/dune                                        |   3 ++
+|    test/test_uno.ml                                 |   0
+|    uno.opam                                         |  32 +++++++++++++++
+|    66 files changed, 270 insertions(+)
+
+* e23f379 2026-03-25 21:29 EDT Added my name and net_id| 
+|  README.md | 1 +
+|  1 file changed, 1 insertion(+)
+
+* e43abe1 2026-03-25 18:26 EDT add cmj95 to README| 
+|  README.md | 3 ++-
+|  1 file changed, 2 insertions(+), 1 deletion(-)
+
+* f32dbc2 2026-03-25 02:41 EDT added to readme| 
+|  README.md | 3 ++-
+|  1 file changed, 2 insertions(+), 1 deletion(-)
+
+* 347f00f 2026-03-24 21:09 EDT added my name| 
+|  README.md | 3 ++-
+|  1 file changed, 2 insertions(+), 1 deletion(-)
+
+* 24a2056 2026-03-24 20:58 EDT Put my name and netid in README.md| 
+|  README.md | 4 +++-
+|  1 file changed, 3 insertions(+), 1 deletion(-)
+
+* 43d537b 2026-03-24 20:08 EDT Initial commit  
+   README.md | 1 +
+   1 file changed, 1 insertion(+)
