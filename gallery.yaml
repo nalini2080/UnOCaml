@@ -1,0 +1,34 @@
+---
+# Members of your group.
+group:  
+  - name: Nalini Agnihotri
+    netid: na485
+  - name: Samantha Ahn
+    netid: sa2389
+  - name: Bea Buenaventura
+    netid: brb234
+    name: Hasset Daniel
+    netid: hsd42
+  - name: Christina Joseph
+    netid: cmj95
+
+# PM.
+pm:
+  name: Julian Meinke
+  netid: jm2874
+# Set to false if you don't want your gallery entry to be public.
+publish: true
+# title
+title: "Camel Uno!"
+# OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
+git-repo: "https://github.coecis.cornell.edu/cmj95/cs3110_final_project.git"
+# Replace the URL with your own demo video.
+demo-video-url: "https://youtu.be/SUQT3AsmpAE"
+# Write a short, attention-grabbing description of your project.
+desc: >
+  Our project is a two-player game of Uno! It supports players using the same computer
+  or different computers connected on the same IP address with real-time direct feedback. 
+  The game supports many of the unique and fun features of Uno including a stack of card 
+  currently played, players hands, and their playable cards. It also has all of the 
+  color/number cards of Uno. The game is played through the terminal and will be expanded 
+  to support more than two players. It will be expanded to support special cards soon! 

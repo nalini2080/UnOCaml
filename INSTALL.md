@@ -26,6 +26,7 @@ Terminal 2 - Guest:
 
 Run:
 ./_build/default/bin/main.exe join 127.0.0.1 <port> <your_name>
+
 ex. ./_build/default/bin/main.exe join 127.0.0.1 4242 Bob
 
 
