@@ -104,7 +104,8 @@ let print_playable (playable : card list) (top_card : card) : unit =
 (** [prompt_and_play top_card player] controls a players actions and valid moves
     while prompting actions in the console. This is based on the [player] whose
     turn it is and the [top_card] which determines which further cards can be
-    played. *)
+    played. Returns [None] to mean "draw a card" (or when there are no playable
+    cards). *)
 let rec prompt_and_play (top_card : card) (player : player) : card option =
   Printf.printf "\n--- %s's turn ---\n" player.name;
   Printf.printf "Top card: %s\n\n" (card_to_string top_card);
@@ -119,7 +120,10 @@ let rec prompt_and_play (top_card : card) (player : player) : card option =
       "Enter a card to play in format first letter of the color capitalized \
        and the number (ex. R5, B0) or 'draw': ";
     let input = String.trim (input_line stdin) in
-    if input = "draw" then None
+    (* Compare commands in a case-insensitive way so "draw", "Draw", and
+       "DRAW" all mean the same thing. Card codes stay case-sensitive (R5). *)
+    let lowered = String.lowercase_ascii input in
+    if lowered = "draw" then None
     else
       match List.find_opt (fun c -> card_to_string c = input) playable with
       | Some _ as result -> result
@@ -157,16 +161,27 @@ let rec game_loop (state : state) : unit =
           let new_hand = drawn :: player.hand in
           state.players.(state.current_player) <-
             { player with hand = new_hand };
+          (* Turn advances after a draw; report who drew and who goes next. *)
+          let next_idx = next_player state in
+          let next_name = state.players.(next_idx).name in
+          Printf.printf "%s drew a card.\n" player.name;
+          Printf.printf "Next turn: %s.\n\n" next_name;
           game_loop
-            { state with draw_pile = rest; current_player = next_player state })
+            { state with draw_pile = rest; current_player = next_idx })
   | Some card ->
       let new_hand = remove_card player.hand card in
       state.players.(state.current_player) <- { player with hand = new_hand };
+      let card_str = card_to_string card in
+      Printf.printf "%s played %s.\n" player.name card_str;
+      Printf.printf "Top card is now %s.\n" card_str;
       if new_hand = [] then Printf.printf "%s wins!\n" player.name
       else
+        let next_idx = next_player state in
+        let next_name = state.players.(next_idx).name in
+        Printf.printf "Next turn: %s.\n\n" next_name;
         game_loop
           {
             state with
             discard_pile = card :: state.discard_pile;
-            current_player = next_player state;
+            current_player = next_idx;
           }
