@@ -17,11 +17,17 @@ Open two terminal windows and navigate to the project root in both.
 
 Terminal 1 — Host:
 
+Run:
 ./_build/default/bin/main.exe host <port> <your_name> <opponent_name>
+
+ex. ./_build/default/bin/main.exe host 4242 Alice Bob
 
 Terminal 2 - Guest:
 
+Run:
 ./_build/default/bin/main.exe join 127.0.0.1 <port> <your_name>
+ex. ./_build/default/bin/main.exe join 127.0.0.1 4242 Bob
+
 
 Option 2: Two Different Computers (Same Network)
 Both computers must have the project built. The host shares their local IP address with the guest.
