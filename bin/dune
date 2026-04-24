@@ -1,4 +1,3 @@
 (executable
- (public_name uno)
  (name main)
- (libraries uno))
+ (libraries uno lwt lwt.unix threads.posix))
