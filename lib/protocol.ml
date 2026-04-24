@@ -1,0 +1,112 @@
+open Card
+open Game
+
+(* ── Types ──────────────────────────────────────────────────────────────── *)
+
+type message =
+  | Play of card
+  | Draw
+  | StateSync of state
+  | GameOver of string
+
+(* ── Card helpers ───────────────────────────────────────────────────────── *)
+
+let color_of_char = function
+  | 'R' -> Red
+  | 'G' -> Green
+  | 'B' -> Blue
+  | 'Y' -> Yellow
+  | c -> failwith (Printf.sprintf "Unknown color: %c" c)
+
+let card_of_string s =
+  if String.length s < 2 then failwith ("Bad card: " ^ s);
+  {
+    color = color_of_char s.[0];
+    value = Number (int_of_string (String.sub s 1 (String.length s - 1)));
+  }
+
+(* ── State serialisation ────────────────────────────────────────────────── *)
+(*
+   Wire format (fields separated by '|'):
+     PLAYERS | CURRENT | DIRECTION | DRAW_PILE | DISCARD_PILE
+ 
+   PLAYERS     = player;player;...
+   player      = name:card,card,...
+   CURRENT     = int
+   DIRECTION   = CW | CCW
+   DRAW_PILE   = card,card,...    (may be empty)
+   DISCARD_PILE= card,card,...
+*)
+
+let cards_to_str cs = String.concat "," (List.map card_to_string cs)
+
+let cards_of_str s =
+  if s = "" then [] else List.map card_of_string (String.split_on_char ',' s)
+
+let player_to_str (p : player) = p.name ^ ":" ^ cards_to_str p.hand
+
+let player_of_str s =
+  match String.index_opt s ':' with
+  | None -> failwith ("Bad player: " ^ s)
+  | Some i ->
+      {
+        name = String.sub s 0 i;
+        hand = cards_of_str (String.sub s (i + 1) (String.length s - i - 1));
+      }
+
+let state_to_str (st : state) =
+  let players_s =
+    Array.to_list st.players |> List.map player_to_str |> String.concat ";"
+  in
+  let dir_s =
+    match st.direction with
+    | Clockwise -> "CW"
+    | CounterClockwise -> "CCW"
+  in
+  String.concat "|"
+    [
+      players_s;
+      string_of_int st.current_player;
+      dir_s;
+      cards_to_str st.draw_pile;
+      cards_to_str st.discard_pile;
+    ]
+
+let state_of_str s =
+  match String.split_on_char '|' s with
+  | [ ps; cur; dir; draw; disc ] ->
+      {
+        players =
+          String.split_on_char ';' ps |> List.map player_of_str |> Array.of_list;
+        current_player = int_of_string cur;
+        direction =
+          (match dir with
+          | "CW" -> Clockwise
+          | _ -> CounterClockwise);
+        draw_pile = cards_of_str draw;
+        discard_pile = cards_of_str disc;
+      }
+  | _ -> failwith ("Bad state: " ^ s)
+
+(* ── Message serialisation ──────────────────────────────────────────────── *)
+
+let message_to_string = function
+  | Play c -> "PLAY " ^ card_to_string c
+  | Draw -> "DRAW"
+  | StateSync s -> "STATE " ^ state_to_str s
+  | GameOver w -> "GAMEOVER " ^ w
+
+let message_of_string raw =
+  let s = String.trim raw in
+  let split_first str =
+    match String.index_opt str ' ' with
+    | None -> (str, "")
+    | Some i ->
+        (String.sub str 0 i, String.sub str (i + 1) (String.length str - i - 1))
+  in
+  match split_first s with
+  | "PLAY", rest -> Play (card_of_string rest)
+  | "DRAW", _ -> Draw
+  | "STATE", rest -> StateSync (state_of_str rest)
+  | "GAMEOVER", rest -> GameOver rest
+  | cmd, _ -> failwith ("Unknown message: " ^ cmd)

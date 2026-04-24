@@ -1,3 +1,4 @@
 (library
  (name uno)
- (modules card game))
+ (modules card game protocol network)
+ (libraries lwt lwt.unix))
