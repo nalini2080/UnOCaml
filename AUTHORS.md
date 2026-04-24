@@ -18,3 +18,7 @@ I tried running the game on two different terminal windows. After the guest/seco
 Hasset:
 
 I worked on creating the cards and inilizing the deck. The deck is made up with 2 of each number from 1-9 per color and I asked Claude for help creating that function and adding it to a deck
+
+Samantha:
+
+I worked on initializing the gamestate file, and implemented functions such as shuffling, dealing cards, and initializing the game. I asked claude for inspiration on how to best split up the functions, and brainstorming what was essential for a gamestate file.
