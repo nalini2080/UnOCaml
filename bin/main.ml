@@ -5,9 +5,7 @@ open Card
 open Network
 open Protocol
 
-(* ─────────────────────────────────────────────────────────────────────────
-   Display helpers
-   ───────────────────────────────────────────────────────────────────────── *)
+(* Display helpers *)
 
 let print_hand (hand : card list) =
   print_endline "Your hand:";
@@ -27,9 +25,7 @@ let top_card (st : state) =
   | [] -> failwith "Invariant broken: empty discard pile"
   | c :: _ -> c
 
-(* ─────────────────────────────────────────────────────────────────────────
-   Apply a move to state
-   ───────────────────────────────────────────────────────────────────────── *)
+(* Apply a move to state *)
 
 let apply_move (st : state) (player_idx : int) (move : message) : state =
   let player = st.players.(player_idx) in
@@ -50,11 +46,9 @@ let apply_move (st : state) (player_idx : int) (move : message) : state =
           { st with draw_pile = rest; current_player = next_player st })
   | _ -> st
 
-(* ─────────────────────────────────────────────────────────────────────────
-   Local-player turn Runs blocking input_line in a worker thread via
+(* Local-player turn Runs blocking input_line in a worker thread via
    Lwt_preemptive.detach so the Lwt scheduler remains free to flush network I/O
-   concurrently.
-   ───────────────────────────────────────────────────────────────────────── *)
+   concurrently. *)
 
 let local_turn (st : state) (my_idx : int) : message Lwt.t =
   let player = st.players.(my_idx) in
@@ -88,18 +82,14 @@ let local_turn (st : state) (my_idx : int) : message Lwt.t =
       ()
   end
 
-(* ───────────────────────────────────────────────────────────────────────── Win
-   check
-   ───────────────────────────────────────────────────────────────────────── *)
+(* Win check *)
 
 let winner (st : state) =
   Array.to_seq st.players
   |> Seq.find (fun p -> p.hand = [])
   |> Option.map (fun p -> p.name)
 
-(* ─────────────────────────────────────────────────────────────────────────
-   HOST game loop
-   ───────────────────────────────────────────────────────────────────────── *)
+(* HOST game loop *)
 
 let rec host_loop (conn : conn) (st : state) (my_idx : int) : unit Lwt.t =
   match winner st with
@@ -133,9 +123,7 @@ let rec host_loop (conn : conn) (st : state) (my_idx : int) : unit Lwt.t =
             Lwt.return_unit
       end
 
-(* ─────────────────────────────────────────────────────────────────────────
-   GUEST game loop
-   ───────────────────────────────────────────────────────────────────────── *)
+(* GUEST game loop *)
 
 let rec guest_loop (conn : conn) (st : state) (my_idx : int) : unit Lwt.t =
   match winner st with
@@ -184,9 +172,7 @@ let rec guest_loop (conn : conn) (st : state) (my_idx : int) : unit Lwt.t =
                 Lwt.return_unit)
       end
 
-(* ─────────────────────────────────────────────────────────────────────────
-   Entry point
-   ───────────────────────────────────────────────────────────────────────── *)
+(* Entry point *)
 
 let usage () =
   print_endline "Usage:";

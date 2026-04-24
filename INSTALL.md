@@ -1,6 +1,6 @@
 Installing Dependencies:
 
-opam install lwt lwt_unix
+opam install lwt
 
 Building the Project:
 
@@ -10,7 +10,7 @@ dune build
 
 Starting a Game:
 
-UNO is a two-player game. One player acts as the host and the other as the guest. Both players must build the project before starting.
+Uno is a two-player game. One player acts as the host and the other as the guest. Both players must build the project before starting.
 
 Option 1: Same Machine (Two Terminal Windows)
 Open two terminal windows and navigate to the project root in both.
