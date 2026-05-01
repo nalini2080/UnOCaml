@@ -4,9 +4,13 @@ type color =
   | Green
   | Blue
   | Yellow
+  | Wild
 
 (** The value of an Uno card. *)
-type value = Number of int
+type value =
+  | Number of int
+  | DrawTwo
+  | DrawFour
 
 type card = {
   color : color;

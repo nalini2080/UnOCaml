@@ -31,6 +31,9 @@ val remove_card : Card.card list -> Card.card -> Card.card list
 val next_player : state -> int
 val random_uno_word : unit -> string
 val maybe_start_uno_challenge : state -> player_name:string -> state
+
 val resolve_uno_challenge :
   state -> responder:string -> typed_word:string -> state * string list
+
 val card_counts_string : state -> string
+val draw_n : int -> card list -> card list * card list

@@ -19,7 +19,7 @@ I tried running the game on two different terminal windows. After the guest/seco
 
 Hasset:
 
-I worked on creating the cards and inilizing the deck. The deck is made up with 2 of each number from 1-9 per color and I asked Claude for help creating that function and adding it to a deck
+I worked on creating the cards and inilizing the deck. The deck is made up with 2 of each number from 1-9 per color and I asked Claude for help creating a that function and adding it to a deck. I also worked on creating plus 2 and plus 4 cards and created the wild card. I asked claude for advice on how to create these powerup cards.
 
 Samantha:
 

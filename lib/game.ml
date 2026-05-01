@@ -88,7 +88,10 @@ let init_game (names : string list) : state =
     can play based on their [hand] and [top_card] *)
 let playable_cards (hand : card list) (top_card : card) : card list =
   List.filter
-    (fun c -> c.color = top_card.color || c.value = top_card.value)
+    (fun c ->
+      c.color = Wild (* wild cards always playable *)
+      || top_card.color = Wild (* anything plays on a wild top card *)
+      || c.color = top_card.color || c.value = top_card.value)
     hand
 
 (** [print_hand hand] prints the [hand], list of cards that the player currently
@@ -123,16 +126,17 @@ let rec prompt_and_play (top_card : card) (player : player) : card option =
   print_newline ();
   if playable = [] then None
   else (
-    print_string
-      "Enter card or 'draw': ";
+    print_string "Enter card or 'draw': ";
     let input = String.trim (input_line stdin) in
-    (* Compare commands in a case-insensitive way so "draw", "Draw", and
-       "DRAW" all mean the same thing. Card codes stay case-sensitive (R5). *)
+    (* Compare commands in a case-insensitive way so "draw", "Draw", and "DRAW"
+       all mean the same thing. Card codes stay case-sensitive (R5). *)
     let input_lower = String.lowercase_ascii input in
     let input_upper = String.uppercase_ascii input in
     if input_lower = "draw" then None
     else
-      match List.find_opt (fun c -> card_to_string c = input_upper) playable with
+      match
+        List.find_opt (fun c -> card_to_string c = input_upper) playable
+      with
       | Some _ as result -> result
       | None ->
           Printf.printf "  '%s' is not a valid card. Please try again.\n" input;
@@ -154,14 +158,14 @@ let remove_card (hand : card list) (card : card) : card list =
   in
   aux [] hand
 
-(* UNO reaction challenge: When a player is left with exactly one card,
-   the game generates a random word to appear on the screen. Both players race to type it.
-   
-   If the UNO player types the word first, they are safe.
-   If the opponent types it first, the UNO player draws up to two cards
-   from the draw pile. *)
+(* UNO reaction challenge: When a player is left with exactly one card, the game
+   generates a random word to appear on the screen. Both players race to type
+   it.
 
-(** scans [players] left to right and returns the index of the first player 
+   If the UNO player types the word first, they are safe. If the opponent types
+   it first, the UNO player draws up to two cards from the draw pile. *)
+
+(** scans [players] left to right and returns the index of the first player
     whose [name] matches, or [None]. *)
 let find_player_index (players : player array) (name : string) : int option =
   let n = Array.length players in
@@ -172,7 +176,8 @@ let find_player_index (players : player array) (name : string) : int option =
   in
   loop 0
 
-(** returns [Some p] for the first matching player, or [None] if no name matches. *)
+(** returns [Some p] for the first matching player, or [None] if no name
+    matches. *)
 let find_player_by_name (players : player array) (name : string) : player option
     =
   match find_player_index players name with
@@ -184,7 +189,7 @@ let find_player_by_name (players : player array) (name : string) : player option
 let uno_words =
   [ "tiger"; "pizza"; "river"; "candle"; "rocket"; "button"; "violet" ]
 
-  (*TODO: ADD DICTIONARY INSTEAD OF SMALL LIST OF WORDS*)
+(*TODO: ADD DICTIONARY INSTEAD OF SMALL LIST OF WORDS*)
 
 (** randomly pick a word from [uno_words]. *)
 let random_uno_word () : string =
@@ -196,11 +201,12 @@ let card_counts_string (state : state) : string =
   let lines =
     Array.to_list state.players
     |> List.map (fun p ->
-           Printf.sprintf "%s: %d cards" p.name (List.length p.hand))
+        Printf.sprintf "%s: %d cards" p.name (List.length p.hand))
   in
   "Card counts:\n" ^ String.concat "\n" lines
 
-(** Checks if the current player now has exactly one card. If so, starts a UNO challenge. *)
+(** Checks if the current player now has exactly one card. If so, starts a UNO
+    challenge. *)
 let maybe_start_uno_challenge (state : state) ~(player_name : string) : state =
   match find_player_by_name state.players player_name with
   | Some p when List.length p.hand = 1 ->
@@ -211,22 +217,24 @@ let maybe_start_uno_challenge (state : state) ~(player_name : string) : state =
       }
   | _ -> { state with uno_challenge = None }
 
-(* Takes up to two cards from the draw pile. Returns (cards_drawn, remaining_pile). *)
+(* Takes up to two cards from the draw pile. Returns (cards_drawn,
+   remaining_pile). *)
 let draw_up_to_two (draw_pile : card list) : card list * card list =
   match draw_pile with
   | c1 :: c2 :: rest -> ([ c1; c2 ], rest)
   | c1 :: [] -> ([ c1 ], [])
   | [] -> ([], [])
 
-
-(** Applies the result of a UNO challenge. Either player is safe or has to draw 2 cards *)
+(** Applies the result of a UNO challenge. Either player is safe or has to draw
+    2 cards *)
 let resolve_uno_challenge (state : state) ~(responder : string)
     ~(typed_word : string) : state * string list =
   match state.uno_challenge with
   | None -> (state, [ "No active UNO challenge." ])
   | Some challenge ->
-      if String.lowercase_ascii (String.trim typed_word)
-         <> String.lowercase_ascii challenge.word
+      if
+        String.lowercase_ascii (String.trim typed_word)
+        <> String.lowercase_ascii challenge.word
       then (state, [ "Incorrect word." ])
       else if responder = challenge.target_player then
         ( { state with uno_challenge = None },
@@ -241,7 +249,9 @@ let resolve_uno_challenge (state : state) ~(responder : string)
           match target_idx with
           | None -> { state with uno_challenge = None }
           | Some i ->
-              let drawn_cards, remaining_pile = draw_up_to_two state.draw_pile in
+              let drawn_cards, remaining_pile =
+                draw_up_to_two state.draw_pile
+              in
               let target = players.(i) in
               players.(i) <- { target with hand = drawn_cards @ target.hand };
               {
@@ -257,6 +267,17 @@ let resolve_uno_challenge (state : state) ~(responder : string)
             Printf.sprintf "%s caught %s!" responder challenge.target_player;
             Printf.sprintf "%s draws 2 cards." challenge.target_player;
           ] )
+
+(** [draw_n n pile] draws [n] cards from [pile], returning the drawn cards and
+    the remaining pile. Draws as many as available if [pile] has fewer than [n].
+*)
+let draw_n (n : int) (pile : card list) : card list * card list =
+  let rec aux acc remaining k =
+    match (remaining, k) with
+    | _, 0 | [], _ -> (List.rev acc, remaining)
+    | c :: rest, _ -> aux (c :: acc) rest (k - 1)
+  in
+  aux [] pile n
 
 (** [game_loop state] controls the Uno game logic based on the [state] field. *)
 let rec game_loop (state : state) : unit =
@@ -277,8 +298,7 @@ let rec game_loop (state : state) : unit =
           let next_name = state.players.(next_idx).name in
           Printf.printf "%s drew a card.\n" player.name;
           Printf.printf "Next turn: %s.\n\n" next_name;
-          game_loop
-            { state with draw_pile = rest; current_player = next_idx })
+          game_loop { state with draw_pile = rest; current_player = next_idx })
   | Some card ->
       let new_hand = remove_card player.hand card in
       state.players.(state.current_player) <- { player with hand = new_hand };

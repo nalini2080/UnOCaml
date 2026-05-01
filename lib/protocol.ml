@@ -22,15 +22,20 @@ let color_of_char = function
   | 'G' -> Green
   | 'B' -> Blue
   | 'Y' -> Yellow
+  | 'W' -> Wild
   | c -> failwith (Printf.sprintf "Unknown color: %c" c)
 
 let card_of_string s =
-  if String.length s < 2 then failwith ("Bad card: " ^ s);
-  {
-    color = color_of_char s.[0];
-    value = Number (int_of_string (String.sub s 1 (String.length s - 1)));
-  }
-
+  if String.length s < 1 then failwith ("Bad card: " ^ s);
+  let color = color_of_char s.[0] in
+  let rest = String.sub s 1 (String.length s - 1) in
+  let value =
+    match rest with
+    | "+2" -> DrawTwo
+    | "+4" -> DrawFour
+    | n -> Number (int_of_string n)
+  in
+  { color; value }
 (* ── State serialisation ────────────────────────────────────────────────── *)
 (*
    Wire format (fields separated by '|'):
