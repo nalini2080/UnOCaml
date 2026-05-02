@@ -16,6 +16,7 @@ let make_state current direction =
     direction;
     draw_pile = [];
     discard_pile = [ make_card Card.Red 0 ];
+    uno_challenge = None;
   }
 
 let print_hand cards = String.concat ", " (List.map Card.card_to_string cards)

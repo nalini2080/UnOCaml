@@ -3,11 +3,17 @@ open Game
 
 (* ── Types ──────────────────────────────────────────────────────────────── *)
 
+(** Messages sent as one line over TCP between host and guest. *)
 type message =
-  | Play of card
-  | Draw
-  | StateSync of state
-  | GameOver of string
+  | Play of card 
+  | Draw  
+  | StateSync of state  
+  | GameOver of string  
+  | UnoStart of string * string
+  (** UNO challenge *)
+  | UnoResponse of string  (** Guest tells host what word they typed. *)
+  | UnoSafe of string * string (** UNO player typed first *)
+  | UnoCaught of string * string * string (** Opponent typed first *)
 
 (* ── Card helpers ───────────────────────────────────────────────────────── *)
 
@@ -28,14 +34,15 @@ let card_of_string s =
 (* ── State serialisation ────────────────────────────────────────────────── *)
 (*
    Wire format (fields separated by '|'):
-     PLAYERS | CURRENT | DIRECTION | DRAW_PILE | DISCARD_PILE
- 
-   PLAYERS     = player;player;...
-   player      = name:card,card,...
-   CURRENT     = int
-   DIRECTION   = CW | CCW
-   DRAW_PILE   = card,card,...    (may be empty)
-   DISCARD_PILE= card,card,...
+     PLAYERS | CURRENT | DIRECTION | DRAW_PILE | DISCARD_PILE | UNO
+
+   PLAYERS      = player;player;...
+   player       = name:card,card,...
+   CURRENT      = int
+   DIRECTION    = CW | CCW
+   DRAW_PILE    = card,card,...    (may be empty)
+   DISCARD_PILE = card,card,...
+   UNO          = NONE | player~word
 *)
 
 let cards_to_str cs = String.concat "," (List.map card_to_string cs)
@@ -54,6 +61,7 @@ let player_of_str s =
         hand = cards_of_str (String.sub s (i + 1) (String.length s - i - 1));
       }
 
+(* Converts the full game state into a string so it can be sent *)
 let state_to_str (st : state) =
   let players_s =
     Array.to_list st.players |> List.map player_to_str |> String.concat ";"
@@ -70,11 +78,15 @@ let state_to_str (st : state) =
       dir_s;
       cards_to_str st.draw_pile;
       cards_to_str st.discard_pile;
+      (match st.uno_challenge with
+      | None -> "NONE" (*internal placeholder *)
+      | Some c -> c.target_player ^ "~" ^ c.word);
     ]
 
+(* Converts a string back into a game state after it is received *)
 let state_of_str s =
   match String.split_on_char '|' s with
-  | [ ps; cur; dir; draw; disc ] ->
+  | [ ps; cur; dir; draw; disc; uno ] ->
       {
         players =
           String.split_on_char ';' ps |> List.map player_of_str |> Array.of_list;
@@ -85,17 +97,30 @@ let state_of_str s =
           | _ -> CounterClockwise);
         draw_pile = cards_of_str draw;
         discard_pile = cards_of_str disc;
+        uno_challenge =
+          if uno = "NONE" then None
+          else
+            match String.split_on_char '~' uno with
+            | [ target_player; word ] -> Some { target_player; word }
+            | _ -> failwith ("Bad UNO challenge: " ^ uno);
       }
   | _ -> failwith ("Bad state: " ^ s)
 
 (* ── Message serialisation ──────────────────────────────────────────────── *)
 
+(** turns message into line of text before send. *)
 let message_to_string = function
   | Play c -> "PLAY " ^ card_to_string c
   | Draw -> "DRAW"
   | StateSync s -> "STATE " ^ state_to_str s
   | GameOver w -> "GAMEOVER " ^ w
+  | UnoStart (player, word) -> "UNOSTART " ^ player ^ "|" ^ word
+  | UnoResponse word -> "UNORESPONSE " ^ word
+  | UnoSafe (player, word) -> "UNOSAFE " ^ player ^ "|" ^ word
+  | UnoCaught (opponent, target, word) ->
+      "UNOCAUGHT " ^ opponent ^ "|" ^ target ^ "|" ^ word
 
+(** parses received line back into a [message]. *)
 let message_of_string raw =
   let s = String.trim raw in
   let split_first str =
@@ -109,4 +134,20 @@ let message_of_string raw =
   | "DRAW", _ -> Draw
   | "STATE", rest -> StateSync (state_of_str rest)
   | "GAMEOVER", rest -> GameOver rest
+  | "UNOSTART", rest -> (
+      (* player|word *)
+      match String.split_on_char '|' rest with
+      | [ player; word ] -> UnoStart (player, word)
+      | _ -> failwith ("Bad UNOSTART: " ^ rest))
+  | "UNORESPONSE", rest -> UnoResponse rest (* the typed word only *)
+  | "UNOSAFE", rest -> (
+      (* player|word *)
+      match String.split_on_char '|' rest with
+      | [ player; word ] -> UnoSafe (player, word)
+      | _ -> failwith ("Bad UNOSAFE: " ^ rest))
+  | "UNOCAUGHT", rest -> (
+      (* pponent|uno_player|word *)
+      match String.split_on_char '|' rest with
+      | [ opponent; target; word ] -> UnoCaught (opponent, target, word)
+      | _ -> failwith ("Bad UNOCAUGHT: " ^ rest))
   | cmd, _ -> failwith ("Unknown message: " ^ cmd)

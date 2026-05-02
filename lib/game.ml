@@ -9,12 +9,18 @@ type player = {
   hand : card list;
 }
 
+type uno_challenge = {
+  target_player : string;
+  word : string;
+}
+
 type state = {
   players : player array;
   current_player : int;
   direction : direction;
   draw_pile : card list;
   discard_pile : card list; (* head = current top card *)
+  uno_challenge : uno_challenge option;
 }
 (** AF: [state] represents a snapshot of an in-progress UNO game.
     [players.(current_player)] is always the active player. [draw_pile] is the
@@ -75,6 +81,7 @@ let init_game (names : string list) : state =
     direction = Clockwise;
     draw_pile;
     discard_pile = [ first_card ];
+    uno_challenge = None;
   }
 
 (** [playable_cards hand top_card] filters out a list of cards that the player
@@ -117,15 +124,15 @@ let rec prompt_and_play (top_card : card) (player : player) : card option =
   if playable = [] then None
   else (
     print_string
-      "Enter a card to play in format first letter of the color capitalized \
-       and the number (ex. R5, B0) or 'draw': ";
+      "Enter card or 'draw': ";
     let input = String.trim (input_line stdin) in
     (* Compare commands in a case-insensitive way so "draw", "Draw", and
        "DRAW" all mean the same thing. Card codes stay case-sensitive (R5). *)
-    let lowered = String.lowercase_ascii input in
-    if lowered = "draw" then None
+    let input_lower = String.lowercase_ascii input in
+    let input_upper = String.uppercase_ascii input in
+    if input_lower = "draw" then None
     else
-      match List.find_opt (fun c -> card_to_string c = input) playable with
+      match List.find_opt (fun c -> card_to_string c = input_upper) playable with
       | Some _ as result -> result
       | None ->
           Printf.printf "  '%s' is not a valid card. Please try again.\n" input;
@@ -146,6 +153,110 @@ let remove_card (hand : card list) (card : card) : card list =
     | c :: rest -> if c = card then List.rev acc @ rest else aux (c :: acc) rest
   in
   aux [] hand
+
+(* UNO reaction challenge: When a player is left with exactly one card,
+   the game generates a random word to appear on the screen. Both players race to type it.
+   
+   If the UNO player types the word first, they are safe.
+   If the opponent types it first, the UNO player draws up to two cards
+   from the draw pile. *)
+
+(** scans [players] left to right and returns the index of the first player 
+    whose [name] matches, or [None]. *)
+let find_player_index (players : player array) (name : string) : int option =
+  let n = Array.length players in
+  let rec loop i =
+    if i >= n then None
+    else if players.(i).name = name then Some i
+    else loop (i + 1)
+  in
+  loop 0
+
+(** returns [Some p] for the first matching player, or [None] if no name matches. *)
+let find_player_by_name (players : player array) (name : string) : player option
+    =
+  match find_player_index players name with
+  | Some i -> Some players.(i)
+  | None -> None
+
+(** Small fixed list of words for the UNO challenge (no file I/O). A random pick
+    means players cannot win by always typing "UNO" ahead of time. *)
+let uno_words =
+  [ "tiger"; "pizza"; "river"; "candle"; "rocket"; "button"; "violet" ]
+
+  (*TODO: ADD DICTIONARY INSTEAD OF SMALL LIST OF WORDS*)
+
+(** randomly pick a word from [uno_words]. *)
+let random_uno_word () : string =
+  let idx = Random.int (List.length uno_words) in
+  List.nth uno_words idx
+
+(** print a short multi-line summary of how many cards each player holds. *)
+let card_counts_string (state : state) : string =
+  let lines =
+    Array.to_list state.players
+    |> List.map (fun p ->
+           Printf.sprintf "%s: %d cards" p.name (List.length p.hand))
+  in
+  "Card counts:\n" ^ String.concat "\n" lines
+
+(** Checks if the current player now has exactly one card. If so, starts a UNO challenge. *)
+let maybe_start_uno_challenge (state : state) ~(player_name : string) : state =
+  match find_player_by_name state.players player_name with
+  | Some p when List.length p.hand = 1 ->
+      {
+        state with
+        uno_challenge =
+          Some { target_player = player_name; word = random_uno_word () };
+      }
+  | _ -> { state with uno_challenge = None }
+
+(* Takes up to two cards from the draw pile. Returns (cards_drawn, remaining_pile). *)
+let draw_up_to_two (draw_pile : card list) : card list * card list =
+  match draw_pile with
+  | c1 :: c2 :: rest -> ([ c1; c2 ], rest)
+  | c1 :: [] -> ([ c1 ], [])
+  | [] -> ([], [])
+
+
+(** Applies the result of a UNO challenge. Either player is safe or has to draw 2 cards *)
+let resolve_uno_challenge (state : state) ~(responder : string)
+    ~(typed_word : string) : state * string list =
+  match state.uno_challenge with
+  | None -> (state, [ "No active UNO challenge." ])
+  | Some challenge ->
+      if String.lowercase_ascii (String.trim typed_word)
+         <> String.lowercase_ascii challenge.word
+      then (state, [ "Incorrect word." ])
+      else if responder = challenge.target_player then
+        ( { state with uno_challenge = None },
+          [
+            Printf.sprintf "%s typed first!" responder;
+            Printf.sprintf "%s is safe." responder;
+          ] )
+      else
+        let players = Array.copy state.players in
+        let target_idx = find_player_index players challenge.target_player in
+        let state' =
+          match target_idx with
+          | None -> { state with uno_challenge = None }
+          | Some i ->
+              let drawn_cards, remaining_pile = draw_up_to_two state.draw_pile in
+              let target = players.(i) in
+              players.(i) <- { target with hand = drawn_cards @ target.hand };
+              {
+                state with
+                players;
+                draw_pile = remaining_pile;
+                uno_challenge = None;
+              }
+        in
+        ( state',
+          [
+            Printf.sprintf "%s typed first!" responder;
+            Printf.sprintf "%s caught %s!" responder challenge.target_player;
+            Printf.sprintf "%s draws 2 cards." challenge.target_player;
+          ] )
 
 (** [game_loop state] controls the Uno game logic based on the [state] field. *)
 let rec game_loop (state : state) : unit =
