@@ -21,12 +21,16 @@ type state = {
   draw_pile : card list;
   discard_pile : card list;
   uno_challenge : uno_challenge option;
+  active_color : color option;
 }
 
 val init_game : string list -> state
 val game_loop : state -> unit
 val prompt_and_play : card -> player -> card option
-val playable_cards : Card.card list -> Card.card -> Card.card list
+
+val playable_cards :
+  Card.card list -> Card.card -> color option -> Card.card list
+
 val remove_card : Card.card list -> Card.card -> Card.card list
 val next_player : state -> int
 val random_uno_word : unit -> string

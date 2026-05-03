@@ -5,15 +5,15 @@ open Game
 
 (** Messages sent as one line over TCP between host and guest. *)
 type message =
-  | Play of card 
-  | Draw  
-  | StateSync of state  
-  | GameOver of string  
-  | UnoStart of string * string
-  (** UNO challenge *)
+  | Play of card
+  | Draw
+  | StateSync of state
+  | GameOver of string
+  | UnoStart of string * string  (** UNO challenge *)
   | UnoResponse of string  (** Guest tells host what word they typed. *)
-  | UnoSafe of string * string (** UNO player typed first *)
-  | UnoCaught of string * string * string (** Opponent typed first *)
+  | UnoSafe of string * string  (** UNO player typed first *)
+  | UnoCaught of string * string * string  (** Opponent typed first *)
+  | ChooseColor of color
 
 (* ── Card helpers ───────────────────────────────────────────────────────── *)
 
@@ -76,6 +76,11 @@ let state_to_str (st : state) =
     | Clockwise -> "CW"
     | CounterClockwise -> "CCW"
   in
+  let color_s =
+    match st.active_color with
+    | None -> "NONE"
+    | Some c -> color_to_string c
+  in
   String.concat "|"
     [
       players_s;
@@ -86,12 +91,13 @@ let state_to_str (st : state) =
       (match st.uno_challenge with
       | None -> "NONE" (*internal placeholder *)
       | Some c -> c.target_player ^ "~" ^ c.word);
+      color_s;
     ]
 
 (* Converts a string back into a game state after it is received *)
 let state_of_str s =
   match String.split_on_char '|' s with
-  | [ ps; cur; dir; draw; disc; uno ] ->
+  | [ ps; cur; dir; draw; disc; uno; color_s ] ->
       {
         players =
           String.split_on_char ';' ps |> List.map player_of_str |> Array.of_list;
@@ -103,11 +109,19 @@ let state_of_str s =
         draw_pile = cards_of_str draw;
         discard_pile = cards_of_str disc;
         uno_challenge =
-          if uno = "NONE" then None
-          else
-            match String.split_on_char '~' uno with
-            | [ target_player; word ] -> Some { target_player; word }
-            | _ -> failwith ("Bad UNO challenge: " ^ uno);
+          (if uno = "NONE" then None
+           else
+             match String.split_on_char '~' uno with
+             | [ target_player; word ] -> Some { target_player; word }
+             | _ -> failwith ("Bad UNO challenge: " ^ uno));
+        active_color =
+          (match color_s with
+          | "NONE" -> None
+          | "R" -> Some Red
+          | "G" -> Some Green
+          | "B" -> Some Blue
+          | "Y" -> Some Yellow
+          | _ -> None);
       }
   | _ -> failwith ("Bad state: " ^ s)
 
@@ -124,6 +138,7 @@ let message_to_string = function
   | UnoSafe (player, word) -> "UNOSAFE " ^ player ^ "|" ^ word
   | UnoCaught (opponent, target, word) ->
       "UNOCAUGHT " ^ opponent ^ "|" ^ target ^ "|" ^ word
+  | ChooseColor c -> "COLOR " ^ color_to_string c
 
 (** parses received line back into a [message]. *)
 let message_of_string raw =
@@ -155,4 +170,14 @@ let message_of_string raw =
       match String.split_on_char '|' rest with
       | [ opponent; target; word ] -> UnoCaught (opponent, target, word)
       | _ -> failwith ("Bad UNOCAUGHT: " ^ rest))
+  | "COLOR", rest ->
+      let color =
+        match rest with
+        | "R" -> Red
+        | "G" -> Green
+        | "B" -> Blue
+        | "Y" -> Yellow
+        | c -> failwith ("Unknown color: " ^ c)
+      in
+      ChooseColor color
   | cmd, _ -> failwith ("Unknown message: " ^ cmd)

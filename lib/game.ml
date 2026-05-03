@@ -21,6 +21,7 @@ type state = {
   draw_pile : card list;
   discard_pile : card list; (* head = current top card *)
   uno_challenge : uno_challenge option;
+  active_color : color option;
 }
 (** AF: [state] represents a snapshot of an in-progress UNO game.
     [players.(current_player)] is always the active player. [draw_pile] is the
@@ -82,16 +83,21 @@ let init_game (names : string list) : state =
     draw_pile;
     discard_pile = [ first_card ];
     uno_challenge = None;
+    active_color = None;
   }
 
 (** [playable_cards hand top_card] filters out a list of cards that the player
     can play based on their [hand] and [top_card] *)
-let playable_cards (hand : card list) (top_card : card) : card list =
+let playable_cards (hand : card list) (top_card : card)
+    (active_color : color option) : card list =
+  let effective_color =
+    match active_color with
+    | Some c -> c
+    | None -> top_card.color
+  in
   List.filter
     (fun c ->
-      c.color = Wild (* wild cards always playable *)
-      || top_card.color = Wild (* anything plays on a wild top card *)
-      || c.color = top_card.color || c.value = top_card.value)
+      c.color = Wild || c.color = effective_color || c.value = top_card.value)
     hand
 
 (** [print_hand hand] prints the [hand], list of cards that the player currently
@@ -121,7 +127,7 @@ let rec prompt_and_play (top_card : card) (player : player) : card option =
   Printf.printf "Top card: %s\n\n" (card_to_string top_card);
   print_hand player.hand;
   print_newline ();
-  let playable = playable_cards player.hand top_card in
+  let playable = playable_cards player.hand top_card None in
   print_playable playable top_card;
   print_newline ();
   if playable = [] then None
