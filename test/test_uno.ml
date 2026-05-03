@@ -17,6 +17,7 @@ let make_state current direction =
     draw_pile = [];
     discard_pile = [ make_card Card.Red 0 ];
     uno_challenge = None;
+    active_color = None;
   }
 
 let print_hand cards = String.concat ", " (List.map Card.card_to_string cards)
@@ -51,7 +52,7 @@ let test_playable_same_color _ =
   in
   assert_equal ~printer:print_hand
     [ make_card Card.Red 3; make_card Card.Blue 5 ]
-    (playable_cards hand top_card)
+    (playable_cards hand top_card None)
 
 let test_playable_same_number _ =
   let top_card = make_card Card.Blue 5 in
@@ -67,7 +68,7 @@ let test_playable_same_number _ =
   in
   assert_equal ~printer:print_hand
     [ make_card Card.Red 5; make_card Card.Green 5 ]
-    (playable_cards hand top_card)
+    (playable_cards hand top_card None)
 
 let test_playable_none _ =
   let top_card = make_card Card.Red 5 in
@@ -81,7 +82,7 @@ let test_playable_none _ =
       (* not playable *)
     ]
   in
-  assert_equal ~printer:print_hand [] (playable_cards hand top_card)
+  assert_equal ~printer:print_hand [] (playable_cards hand top_card None)
 
 let test_playable_all _ =
   let top_card = make_card Card.Red 5 in
@@ -95,7 +96,7 @@ let test_playable_all _ =
       (* playable with the same number *)
     ]
   in
-  assert_equal ~printer:print_hand hand (playable_cards hand top_card)
+  assert_equal ~printer:print_hand hand (playable_cards hand top_card None)
 
 (* Remove_card tests *)
 

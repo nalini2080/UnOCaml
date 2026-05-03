@@ -6,13 +6,15 @@ type message =
       (** Host broadcasts the authoritative game state after every turn. *)
   | GameOver of string  (** The named player has won. *)
   | UnoStart of string * string
-      (** Host announces UNO challenge: target player name and challenge word. *)
+      (** Host announces UNO challenge: target player name and challenge word.
+      *)
   | UnoResponse of string
       (** A player reports they typed this word in the UNO challenge. *)
   | UnoSafe of string * string
       (** UNO player typed first: player name and word. *)
   | UnoCaught of string * string * string
       (** Opponent typed first: opponent, UNO target, and challenge word. *)
+  | ChooseColor of Card.color
 
 val message_to_string : message -> string
 (** [message_to_string msg] serialises [msg] to a single newline-terminated line
