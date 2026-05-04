@@ -54,3 +54,25 @@ let value_to_string (v : value) : string =
 (** [card_to_string c] returns a short string representation of [c].*)
 let card_to_string (card : card) : string =
   color_to_string card.color ^ value_to_string card.value
+
+(** [card_of_string s] parses a short code like [R5], [B0], [W+4]. Raises on bad
+    input. *)
+let card_of_string s =
+  if String.length s < 1 then failwith ("Bad card: " ^ s);
+  let color_of_char = function
+    | 'R' -> Red
+    | 'G' -> Green
+    | 'B' -> Blue
+    | 'Y' -> Yellow
+    | 'W' -> Wild
+    | c -> failwith (Printf.sprintf "Unknown color: %c" c)
+  in
+  let color = color_of_char s.[0] in
+  let rest = String.sub s 1 (String.length s - 1) in
+  let value =
+    match rest with
+    | "+2" -> DrawTwo
+    | "+4" -> DrawFour
+    | n -> Number (int_of_string n)
+  in
+  { color; value }

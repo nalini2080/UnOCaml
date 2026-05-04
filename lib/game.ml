@@ -140,13 +140,20 @@ let rec prompt_and_play (top_card : card) (player : player) : card option =
     let input_upper = String.uppercase_ascii input in
     if input_lower = "draw" then None
     else
-      match
-        List.find_opt (fun c -> card_to_string c = input_upper) playable
-      with
-      | Some _ as result -> result
+      let maybe_card =
+        try Some (card_of_string input_upper) with _ -> None
+      in
+      match maybe_card with
       | None ->
-          Printf.printf "  '%s' is not a valid card. Please try again.\n" input;
-          prompt_and_play top_card player)
+          print_endline (input ^ " is not a valid card. Try again!");
+          prompt_and_play top_card player
+      | Some card ->
+          if List.exists (fun c -> c = card) playable then Some card
+          else (
+            print_endline
+              (card_to_string card ^ " is not playable right now. Try again!");
+            prompt_and_play top_card player)
+  )
 
 (** [next_player state] determines the next player based on which direction the
     round is going in. *)
