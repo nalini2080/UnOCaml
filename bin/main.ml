@@ -7,17 +7,63 @@ open Protocol
 
 (* Display helpers *)
 
+(** print card code w/ card's UNO color. *)
+let print_card_colored (c : card) =
+  let text = " " ^ card_to_string c ^ " " in
+  match c.color with
+  | Red ->
+      ANSITerminal.print_string
+        [ ANSITerminal.white; ANSITerminal.on_red ]
+        text
+  | Blue ->
+      ANSITerminal.print_string
+        [ ANSITerminal.white; ANSITerminal.on_blue ]
+        text
+  | Green ->
+      ANSITerminal.print_string
+        [ ANSITerminal.white; ANSITerminal.on_green ]
+        text
+  | Yellow ->
+      ANSITerminal.print_string
+        [ ANSITerminal.black; ANSITerminal.on_yellow ]
+        text
+  | Wild ->
+      ANSITerminal.print_string
+        [ ANSITerminal.black; ANSITerminal.on_white ]
+        text
+
+(** Print cards in short rows so long hands do not wrap (ANSI background would
+    smear across the line). At most 6 cards per row. *)
+let print_card_row (cards : card list) =
+  let max_per_row = 6 in
+  let rec aux count cards =
+    match cards with
+    | [] -> print_newline ()
+    | c :: rest ->
+        if count = max_per_row then (
+          print_newline ();
+          print_newline ();
+          aux 0 cards)
+        else (
+          print_card_colored c;
+          print_string "  ";
+          aux (count + 1) rest)
+  in
+  aux 0 cards
+
+(* print all cards in the player's hand *)
 let print_hand (hand : card list) =
   print_endline "Your hand:";
-  List.iteri (fun i c -> Printf.printf "  [%d] %s\n" i (card_to_string c)) hand
+  print_card_row hand
 
+(* prints cards that the player is allow to play *)
 let print_playable (playable : card list) =
   if playable = [] then
     print_endline
       "No playable cards. Please draw one card and play it if you can."
   else begin
     print_endline "Playable cards:";
-    List.iter (fun c -> Printf.printf "  %s\n" (card_to_string c)) playable
+    print_card_row playable
   end
 
 let prompt_color () : color Lwt.t =
@@ -113,7 +159,10 @@ let local_turn (st : state) (my_idx : int) : (message * color option) Lwt.t =
   let top = top_card st in
   let playable = playable_cards player.hand top st.active_color in
   Printf.printf "\n--- %s's turn ---\n" player.name;
-  Printf.printf "Top card: %s\n\n" (card_to_string top);
+  print_string "Top card: ";
+  print_card_colored top;
+  print_newline ();
+  print_newline ();
   print_hand player.hand;
   print_newline ();
   print_playable playable;
@@ -129,13 +178,22 @@ let local_turn (st : state) (my_idx : int) : (message * color option) Lwt.t =
           let input_upper = String.uppercase_ascii input in
           if input_lower = "draw" then Draw
           else
-            match
-              List.find_opt (fun c -> card_to_string c = input_upper) playable
-            with
-            | Some card -> Play card
+            let maybe_card =
+              try Some (card_of_string input_upper) with _ -> None
+            in
+            match maybe_card with
             | None ->
-                Printf.printf "  '%s' is not valid. Try again: %!" input;
+                print_endline (input ^ " is not a valid card. Try again!");
+                Printf.printf "Enter card or 'draw': %!";
                 read ()
+            | Some card ->
+                if List.exists (fun c -> c = card) playable then Play card
+                else (
+                  print_endline
+                    (card_to_string card
+                    ^ " is not playable right now. Try again!");
+                  Printf.printf "Enter card or 'draw': %!";
+                  read ())
         in
         read ())
       ()
@@ -357,7 +415,10 @@ let rec guest_loop (conn : conn) (st : state) (my_idx : int) (round : int) :
         | Some st' ->
             (match (st'.discard_pile, st.discard_pile) with
             | new_top :: _, old_top :: _ when new_top <> old_top ->
-                Printf.printf "Opponent played: %s\n%!" (card_to_string new_top)
+                print_string "Opponent played: ";
+                print_card_colored new_top;
+                print_newline ();
+                flush stdout
             | _ -> Printf.printf "Opponent drew a card.\n%!");
             let round' = next_round st st' round in
             guest_loop conn st' my_idx round'

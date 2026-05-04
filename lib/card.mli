@@ -30,3 +30,7 @@ val value_to_string : value -> string
 
 val card_to_string : card -> string
 (** [card_to_string c] returns a short string for [c]. *)
+
+val card_of_string : string -> card
+(** [card_of_string s] parses a wire-style card code. Raises [Failure] on bad
+    input. *)
