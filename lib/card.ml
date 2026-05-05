@@ -9,15 +9,17 @@ type value =
   | Number of int
   | DrawTwo
   | DrawFour
+  | Reverse
+  | Skip
 
 type card = {
   color : color;
   value : value;
 }
 
-(** [create_deck ()] returns a full Uno number deck. AF: a [card list]
-    represents an unshuffled Uno deck ordered by color then value. RI: every
-    card has a number in range [0..9]. *)
+(** [create_deck ()] returns a full Uno deck. AF: a [card list] represents an
+    unshuffled Uno deck ordered by color then value. RI: number cards have a
+    value in range [0..9]. *)
 let create_deck () : card list =
   let colors = [ Red; Green; Blue; Yellow ] in
   let single_zero color = [ { color; value = Number 0 } ] in
@@ -26,7 +28,14 @@ let create_deck () : card list =
     cards @ cards
   in
   let double_special color =
-    [ { color; value = DrawTwo }; { color; value = DrawTwo } ]
+    [
+    { color; value = DrawTwo };
+    { color; value = DrawTwo };
+    { color; value = Reverse };
+    { color; value = Reverse };
+    { color; value = Skip };
+    { color; value = Skip };
+  ]
   in
   let wild_cards = List.init 4 (fun _ -> { color = Wild; value = DrawFour }) in
   List.concat_map
@@ -50,6 +59,8 @@ let value_to_string (v : value) : string =
   | Number n -> string_of_int n
   | DrawTwo -> "+2"
   | DrawFour -> "+4"
+  | Reverse -> "Rev"
+  | Skip -> "Skip"
 
 (** [card_to_string c] returns a short string representation of [c].*)
 let card_to_string (card : card) : string =
@@ -73,6 +84,8 @@ let card_of_string s =
     match rest with
     | "+2" -> DrawTwo
     | "+4" -> DrawFour
+    | "Rev" -> Reverse
+    | "Skip" -> Skip
     | n -> Number (int_of_string n)
   in
   { color; value }

@@ -136,13 +136,21 @@ let rec prompt_and_play (top_card : card) (player : player) : card option =
     let input = String.trim (input_line stdin) in
     (* Compare commands in a case-insensitive way so "draw", "Draw", and "DRAW"
        all mean the same thing. Card codes stay case-sensitive (R5). *)
-    let input_lower = String.lowercase_ascii input in
-    let input_upper = String.uppercase_ascii input in
-    if input_lower = "draw" then None
-    else
-      let maybe_card =
-        try Some (card_of_string input_upper) with _ -> None
+       let input_lower = String.lowercase_ascii input in
+       let input_processed =
+        if String.length input > 1 then
+          String.make 1 (Char.uppercase_ascii input.[0]) ^
+          String.make 1 (Char.uppercase_ascii input.[1]) ^
+          String.sub input 2 (String.length input - 2)
+        else if String.length input > 0 then
+          String.make 1 (Char.uppercase_ascii input.[0])
+        else input
       in
+       if input_lower = "draw" then None
+       else
+         let maybe_card =
+           try Some (card_of_string input_processed) with _ -> None
+         in
       match maybe_card with
       | None ->
           print_endline (input ^ " is not a valid card. Try again!");
@@ -320,12 +328,47 @@ let rec game_loop (state : state) : unit =
       Printf.printf "Top card is now %s.\n" card_str;
       if new_hand = [] then Printf.printf "%s wins!\n" player.name
       else
-        let next_idx = next_player state in
-        let next_name = state.players.(next_idx).name in
-        Printf.printf "Next turn: %s.\n\n" next_name;
-        game_loop
+        let new_direction =
+          match card.value with
+          | Reverse -> (
+              match state.direction with
+              | Clockwise -> CounterClockwise
+              | CounterClockwise -> Clockwise)
+          | _ -> state.direction
+        in
+        let state1 =
           {
             state with
             discard_pile = card :: state.discard_pile;
-            current_player = next_idx;
+            direction = new_direction;
           }
+        in
+        let next_idx = next_player state1 in
+        let state2 = { state1 with current_player = next_idx } in
+        let final_state =
+          match card.value with
+          | Reverse ->
+              let n = Array.length state2.players in
+              if n = 2 then begin
+                Printf.printf "%s is skipped!\n" state2.players.(next_idx).name;
+                let skip_to = next_player state2 in
+                { state2 with current_player = skip_to }
+              end else
+                state2
+          | Skip ->
+              Printf.printf "%s is skipped!\n" state2.players.(next_idx).name;
+              let skip_to = next_player state2 in
+              { state2 with current_player = skip_to }
+          | DrawTwo ->
+              let target = state2.players.(next_idx) in
+              let drawn, pile' = draw_n 2 state2.draw_pile in
+              let players = Array.copy state2.players in
+              players.(next_idx) <- { target with hand = drawn @ target.hand };
+              Printf.printf "%s draws 2 and is skipped!\n" target.name;
+              let skip_to = next_player state2 in
+              { state2 with players; draw_pile = pile'; current_player = skip_to }
+          | _ -> state2
+        in
+        Printf.printf "Next turn: %s.\n\n"
+          final_state.players.(final_state.current_player).name;
+        game_loop final_state
