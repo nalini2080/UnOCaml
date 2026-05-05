@@ -134,6 +134,24 @@ let apply_move (st : state) (player_idx : int) (move : message)
             current_player = next_player st_after_play;
           }
           |> maybe_start_uno_challenge ~player_name:player.name
+      | Reverse ->
+        let new_dir = match st.direction with
+          | Clockwise -> CounterClockwise
+          | CounterClockwise -> Clockwise
+        in
+        let st_reversed = { st_after_play with direction = new_dir } in
+        let next_idx' = next_player st_reversed in
+        let n = Array.length st.players in
+        let final_idx =
+          if n = 2 then next_player { st_reversed with current_player = next_idx' }
+          else next_idx'
+        in
+        { st_reversed with current_player = final_idx }
+        |> maybe_start_uno_challenge ~player_name:player.name
+      | Skip ->
+          let skip_to = next_player { st_after_play with current_player = next_idx } in
+          { st_after_play with current_player = skip_to }
+          |> maybe_start_uno_challenge ~player_name:player.name
       | _ ->
           { st_after_play with current_player = next_idx }
           |> maybe_start_uno_challenge ~player_name:player.name)
@@ -175,11 +193,19 @@ let local_turn (st : state) (my_idx : int) : (message * color option) Lwt.t =
         let rec read () =
           let input = String.trim (input_line stdin) in
           let input_lower = String.lowercase_ascii input in
-          let input_upper = String.uppercase_ascii input in
+          let input_processed =
+            if String.length input > 1 then
+              String.make 1 (Char.uppercase_ascii input.[0]) ^
+              String.make 1 (Char.uppercase_ascii input.[1]) ^
+              String.sub input 2 (String.length input - 2)
+            else if String.length input > 0 then
+              String.make 1 (Char.uppercase_ascii input.[0])
+            else input
+          in
           if input_lower = "draw" then Draw
           else
             let maybe_card =
-              try Some (card_of_string input_upper) with _ -> None
+              try Some (card_of_string input_processed) with _ -> None
             in
             match maybe_card with
             | None ->

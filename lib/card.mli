@@ -11,6 +11,8 @@ type value =
   | Number of int
   | DrawTwo
   | DrawFour
+  | Reverse
+  | Skip
 
 type card = {
   color : color;
@@ -19,8 +21,9 @@ type card = {
 (** A single Uno card. *)
 
 val create_deck : unit -> card list
-(** [create_deck ()] returns an unshuffled Uno deck of 76 cards, with one 0 and
-    two each of 1-9 per color. *)
+(** [create_deck ()] returns an unshuffled Uno deck. Contains one 0, two each
+    of 1-9, two DrawTwo, two Reverse, and two Skip per color, plus four
+    DrawFour wilds. *)
 
 val color_to_string : color -> string
 (** [color_to_string c] returns a one character string for [c].*)
