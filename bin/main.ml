@@ -12,9 +12,7 @@ let print_card_colored (c : card) =
   let text = " " ^ card_to_string c ^ " " in
   match c.color with
   | Red ->
-      ANSITerminal.print_string
-        [ ANSITerminal.white; ANSITerminal.on_red ]
-        text
+      ANSITerminal.print_string [ ANSITerminal.white; ANSITerminal.on_red ] text
   | Blue ->
       ANSITerminal.print_string
         [ ANSITerminal.white; ANSITerminal.on_blue ]
@@ -135,21 +133,25 @@ let apply_move (st : state) (player_idx : int) (move : message)
           }
           |> maybe_start_uno_challenge ~player_name:player.name
       | Reverse ->
-        let new_dir = match st.direction with
-          | Clockwise -> CounterClockwise
-          | CounterClockwise -> Clockwise
-        in
-        let st_reversed = { st_after_play with direction = new_dir } in
-        let next_idx' = next_player st_reversed in
-        let n = Array.length st.players in
-        let final_idx =
-          if n = 2 then next_player { st_reversed with current_player = next_idx' }
-          else next_idx'
-        in
-        { st_reversed with current_player = final_idx }
-        |> maybe_start_uno_challenge ~player_name:player.name
+          let new_dir =
+            match st.direction with
+            | Clockwise -> CounterClockwise
+            | CounterClockwise -> Clockwise
+          in
+          let st_reversed = { st_after_play with direction = new_dir } in
+          let next_idx' = next_player st_reversed in
+          let n = Array.length st.players in
+          let final_idx =
+            if n = 2 then
+              next_player { st_reversed with current_player = next_idx' }
+            else next_idx'
+          in
+          { st_reversed with current_player = final_idx }
+          |> maybe_start_uno_challenge ~player_name:player.name
       | Skip ->
-          let skip_to = next_player { st_after_play with current_player = next_idx } in
+          let skip_to =
+            next_player { st_after_play with current_player = next_idx }
+          in
           { st_after_play with current_player = skip_to }
           |> maybe_start_uno_challenge ~player_name:player.name
       | _ ->
@@ -195,9 +197,9 @@ let local_turn (st : state) (my_idx : int) : (message * color option) Lwt.t =
           let input_lower = String.lowercase_ascii input in
           let input_processed =
             if String.length input > 1 then
-              String.make 1 (Char.uppercase_ascii input.[0]) ^
-              String.make 1 (Char.uppercase_ascii input.[1]) ^
-              String.sub input 2 (String.length input - 2)
+              String.make 1 (Char.uppercase_ascii input.[0])
+              ^ String.make 1 (Char.uppercase_ascii input.[1])
+              ^ String.sub input 2 (String.length input - 2)
             else if String.length input > 0 then
               String.make 1 (Char.uppercase_ascii input.[0])
             else input
@@ -217,7 +219,7 @@ let local_turn (st : state) (my_idx : int) : (message * color option) Lwt.t =
                 else (
                   print_endline
                     (card_to_string card
-                    ^ " is not playable right now. Try again!");
+                   ^ " is not playable right now. Try again!");
                   Printf.printf "Enter card or 'draw': %!";
                   read ())
         in
@@ -272,40 +274,50 @@ let maybe_print_round_header (st : state) (round : int) =
   if st.current_player = 0 then Printf.printf "\n=== Round %d ===\n" round
 
 let next_round (old_state : state) (new_state : state) (round : int) : int =
-  if old_state.current_player = 1 && new_state.current_player = 0 then round + 1
+  if old_state.current_player <> 0 && new_state.current_player = 0 then
+    round + 1
   else round
 
-let run_uno_challenge_host (conn : conn) (st : state) (my_idx : int) :
+let rec send_all (conns : conn list) (msg : message) : unit Lwt.t =
+  match conns with
+  | [] -> Lwt.return_unit
+  | c :: rest -> send c msg >>= fun () -> send_all rest msg
+
+let run_uno_challenge_host (conns : conn list) (st : state) (my_idx : int) :
     state Lwt.t =
   match st.uno_challenge with
   | None -> Lwt.return st
   | Some challenge ->
-      (* UNO challenge is active *)
       let host_name = st.players.(my_idx).name in
-      let guest_name = st.players.(1 - my_idx).name in
       Printf.printf "%s has UNO!\n%!" challenge.target_player;
       Printf.printf "Randomly chosen word is %s\n%!"
         (String.uppercase_ascii challenge.word);
-      send conn (UnoStart (challenge.target_player, challenge.word))
+      send_all conns (UnoStart (challenge.target_player, challenge.word))
       >>= fun () ->
       let local_first =
         local_uno_reaction challenge.word >|= fun typed -> (host_name, typed)
       in
-      let rec guest_first () =
-        recv conn >>= function
-        | Some (UnoResponse typed) ->
-            if
-              String.lowercase_ascii (String.trim typed)
-              = String.lowercase_ascii challenge.word
-            then Lwt.return (guest_name, typed)
-            else guest_first ()
-        | Some _ -> guest_first ()
-        | None -> Lwt.fail_with "Connection lost during UNO challenge."
+      let guest_threads =
+        List.mapi
+          (fun i conn ->
+            let guest_name = st.players.(i + 1).name in
+            let rec listen () =
+              recv conn >>= function
+              | Some (UnoResponse typed) ->
+                  if
+                    String.lowercase_ascii (String.trim typed)
+                    = String.lowercase_ascii challenge.word
+                  then Lwt.return (guest_name, typed)
+                  else listen ()
+              | Some _ -> listen ()
+              | None ->
+                  Lwt.fail_with
+                    ("Connection lost during UNO challenge from " ^ guest_name)
+            in
+            listen ())
+          conns
       in
-      (* wait for the first correct UNO response *)
-      Lwt.pick [ local_first; guest_first () ]
-      >>= fun (responder, typed_word) ->
-      (* apply UNO challenge result to state. *)
+      Lwt.pick (local_first :: guest_threads) >>= fun (responder, typed_word) ->
       let st_after, messages =
         resolve_uno_challenge st ~responder ~typed_word
       in
@@ -316,7 +328,7 @@ let run_uno_challenge_host (conn : conn) (st : state) (my_idx : int) :
           UnoSafe (responder, challenge.word)
         else UnoCaught (responder, challenge.target_player, challenge.word)
       in
-      send conn outcome_message >>= fun () -> Lwt.return st_after
+      send_all conns outcome_message >>= fun () -> Lwt.return st_after
 
 let rec guest_wait_for_state_sync (conn : conn) : state option Lwt.t =
   recv conn >>= function
@@ -348,62 +360,61 @@ let rec guest_wait_for_state_sync (conn : conn) : state option Lwt.t =
 
 (* HOST game loop *)
 
-let rec host_loop (conn : conn) (st : state) (my_idx : int) (round : int) :
-    unit Lwt.t =
+let rec host_loop (conns : conn list) (st : state) (my_idx : int) (round : int)
+    : unit Lwt.t =
   match winner st with
   | Some name ->
       Printf.printf "\n🎉 %s wins!\n%!" name;
-      send conn (GameOver name)
+      send_all conns (GameOver name)
   | None ->
       maybe_print_round_header st round;
       print_card_counts st;
       if st.current_player = my_idx then begin
-        (* Host turn: take local input, apply move, resolve UNO challenge if
-           needed *)
         local_turn st my_idx >>= fun (move, chosen_color) ->
         let st' = apply_move st my_idx move chosen_color in
-        send conn move >>= fun () ->
+        send_all conns move >>= fun () ->
         (match chosen_color with
-          | Some c -> send conn (ChooseColor c)
+          | Some c -> send_all conns (ChooseColor c)
           | None -> Lwt.return_unit)
         >>= fun () ->
-        run_uno_challenge_host conn st' my_idx >>= fun st_after_uno ->
-        send conn (StateSync st_after_uno) >>= fun () ->
-        match winner st_after_uno with
+        run_uno_challenge_host conns st' my_idx >>= fun st_after ->
+        send_all conns (StateSync st_after) >>= fun () ->
+        match winner st_after with
         | Some name ->
             Printf.printf "\n🎉 %s wins!\n%!" name;
-            send conn (GameOver name)
+            send_all conns (GameOver name)
         | None ->
-            let round' = next_round st st_after_uno round in
-            host_loop conn st_after_uno my_idx round'
+            let round' = next_round st st_after round in
+            host_loop conns st_after my_idx round'
       end
       else begin
-        (* Guest turn: host receives move, applies it, resolves UNO challenge if
-           needed *)
-        Printf.printf "\nWaiting for opponent's move...\n%!";
-        recv conn >>= function
+        let guest_conn_idx = st.current_player - 1 in
+        let guest_conn = List.nth conns guest_conn_idx in
+        let guest_name = st.players.(st.current_player).name in
+        Printf.printf "\nWaiting for %s's move…\n%!" guest_name;
+        recv guest_conn >>= function
         | None ->
-            print_endline "Connection lost.";
+            Printf.printf "Connection lost (%s).\n%!" guest_name;
             Lwt.return_unit
         | Some (Play card as move) when card.color = Wild -> (
-            let opp_idx = 1 - my_idx in
-            recv conn >>= function
+            let opp_idx = st.current_player in
+            recv guest_conn >>= function
             | Some (ChooseColor c) ->
                 let st' = apply_move st opp_idx move (Some c) in
-                run_uno_challenge_host conn st' my_idx >>= fun st_after_uno ->
-                send conn (StateSync st_after_uno) >>= fun () ->
-                let round' = next_round st st_after_uno round in
-                host_loop conn st_after_uno my_idx round'
+                run_uno_challenge_host conns st' my_idx >>= fun st_after ->
+                send_all conns (StateSync st_after) >>= fun () ->
+                let round' = next_round st st_after round in
+                host_loop conns st_after my_idx round'
             | _ ->
                 print_endline "Expected color choice after wild.";
                 Lwt.return_unit)
         | Some (Play _ as move) | Some (Draw as move) ->
-            let opp_idx = 1 - my_idx in
+            let opp_idx = st.current_player in
             let st' = apply_move st opp_idx move None in
-            run_uno_challenge_host conn st' my_idx >>= fun st_after_uno ->
-            send conn (StateSync st_after_uno) >>= fun () ->
-            let round' = next_round st st_after_uno round in
-            host_loop conn st_after_uno my_idx round'
+            run_uno_challenge_host conns st' my_idx >>= fun st_after ->
+            send_all conns (StateSync st_after) >>= fun () ->
+            let round' = next_round st st_after round in
+            host_loop conns st_after my_idx round'
         | Some _ ->
             print_endline "Unexpected message from guest.";
             Lwt.return_unit
@@ -454,11 +465,19 @@ let rec guest_loop (conn : conn) (st : state) (my_idx : int) (round : int) :
 (* Entry point *)
 
 let usage () =
-  print_endline "Usage:";
+  print_endline "Usage (4-player, same device):";
   print_endline
-    "  ./_build/default/bin/main.exe host <port> <your_name> <opponent_name>";
+    "  Terminal 1 (host):  ./_build/default/bin/main.exe host <port> <name1> \
+     <name2> <name3> <name4>";
   print_endline
-    "  ./_build/default/bin/main.exe join <host_ip> <port> <your_name>";
+    "  Terminal 2:         ./_build/default/bin/main.exe join 127.0.0.1 <port> \
+     <name2>";
+  print_endline
+    "  Terminal 3:         ./_build/default/bin/main.exe join 127.0.0.1 <port> \
+     <name3>";
+  print_endline
+    "  Terminal 4:         ./_build/default/bin/main.exe join 127.0.0.1 <port> \
+     <name4>";
   exit 1
 
 let () =
@@ -466,31 +485,30 @@ let () =
   if Array.length Sys.argv < 2 then usage ();
   match Sys.argv.(1) with
   | "host" ->
-      if Array.length Sys.argv < 5 then usage ();
+      if Array.length Sys.argv < 7 then usage ();
       let port = int_of_string Sys.argv.(2) in
-      let my_name = Sys.argv.(3) in
-      let opp_name = Sys.argv.(4) in
+      let names = [ Sys.argv.(3); Sys.argv.(4); Sys.argv.(5); Sys.argv.(6) ] in
+      let my_name = List.hd names in
+      let num_guests = List.length names - 1 in
       Lwt_main.run
         begin
-          host port >>= fun conn ->
-          Printf.printf
-            "Opponent connected! Starting game as player 0 (%s).\n%!" my_name;
-          let st = init_game [ my_name; opp_name ] in
-          (* Send initial state, then yield to let the scheduler flush it to the
-             socket before local_turn blocks on stdin input. *)
-          send conn (StateSync st) >>= fun () ->
-          Lwt_unix.sleep 0.1 >>= fun () -> host_loop conn st 0 1
+          host_multi port num_guests >>= fun conns ->
+          Printf.printf "All players connected! Starting game as %s.\n%!"
+            my_name;
+          let st = init_game names in
+          send_all conns (StateSync st) >>= fun () ->
+          Lwt_unix.sleep 0.1 >>= fun () -> host_loop conns st 0 1
         end
   | "join" ->
       if Array.length Sys.argv < 5 then usage ();
       let addr = Sys.argv.(2) in
       let port = int_of_string Sys.argv.(3) in
       let my_name = Sys.argv.(4) in
-      Printf.printf "Connecting to %s:%d...\n%!" addr port;
+      Printf.printf "Connecting to %s:%d…\n%!" addr port;
       Lwt_main.run
         begin
           join addr port >>= fun conn ->
-          Printf.printf "Connected! Waiting for host to start the game...\n%!";
+          Printf.printf "Connected! Waiting for host to start the game…\n%!";
           recv conn >>= function
           | Some (StateSync st) ->
               let my_idx =
