@@ -11,6 +11,7 @@ type value =
   | DrawFour
   | Reverse
   | Skip
+  | WildCard
 
 type card = {
   color : color;
@@ -29,15 +30,18 @@ let create_deck () : card list =
   in
   let double_special color =
     [
-    { color; value = DrawTwo };
-    { color; value = DrawTwo };
-    { color; value = Reverse };
-    { color; value = Reverse };
-    { color; value = Skip };
-    { color; value = Skip };
-  ]
+      { color; value = DrawTwo };
+      { color; value = DrawTwo };
+      { color; value = Reverse };
+      { color; value = Reverse };
+      { color; value = Skip };
+      { color; value = Skip };
+    ]
   in
-  let wild_cards = List.init 4 (fun _ -> { color = Wild; value = DrawFour }) in
+  let wild_cards =
+    List.init 4 (fun _ -> { color = Wild; value = DrawFour })
+    @ List.init 4 (fun _ -> { color = Wild; value = WildCard })
+  in
   List.concat_map
     (fun color ->
       single_zero color @ double_one_to_nine color @ double_special color)
@@ -61,6 +65,7 @@ let value_to_string (v : value) : string =
   | DrawFour -> "+4"
   | Reverse -> "Rev"
   | Skip -> "Skip"
+  | WildCard -> "ild"
 
 (** [card_to_string c] returns a short string representation of [c].*)
 let card_to_string (card : card) : string =
@@ -86,6 +91,7 @@ let card_of_string s =
     | "+4" -> DrawFour
     | "Rev" -> Reverse
     | "Skip" -> Skip
+    | "ild" -> WildCard
     | n -> Number (int_of_string n)
   in
   { color; value }

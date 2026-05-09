@@ -64,22 +64,20 @@ let print_playable (playable : card list) =
     print_card_row playable
   end
 
-let prompt_color () : color Lwt.t =
+let prompt_color () : color =
   Printf.printf "Choose a color (R/G/B/Y): %!";
-  Lwt_preemptive.detach
-    (fun () ->
-      let rec read () =
-        match String.trim (input_line stdin) with
-        | "R" -> Red
-        | "G" -> Green
-        | "B" -> Blue
-        | "Y" -> Yellow
-        | _ ->
-            Printf.printf "Invalid. Enter R, G, B, or Y: %!";
-            read ()
-      in
-      read ())
-    ()
+  let rec read () =
+    let input = String.lowercase_ascii (String.trim (input_line stdin)) in
+    match input with
+    | "r" -> Red
+    | "g" -> Green
+    | "b" -> Blue
+    | "y" -> Yellow
+    | _ ->
+        Printf.printf "Invalid. Enter r, g, b, or y: %!";
+        read ()
+  in
+  read ()
 
 let top_card (st : state) =
   match st.discard_pile with
@@ -195,17 +193,21 @@ let local_turn (st : state) (my_idx : int) : (message * color option) Lwt.t =
         let rec read () =
           let input = String.trim (input_line stdin) in
           let input_lower = String.lowercase_ascii input in
-          let input_processed =
-            if String.length input > 1 then
-              String.make 1 (Char.uppercase_ascii input.[0])
-              ^ String.make 1 (Char.uppercase_ascii input.[1])
-              ^ String.sub input 2 (String.length input - 2)
-            else if String.length input > 0 then
-              String.make 1 (Char.uppercase_ascii input.[0])
-            else input
-          in
+
           if input_lower = "draw" then Draw
+          else if input_lower = "wild" then
+            Play { color = Wild; value = WildCard }
           else
+            let input_processed =
+              if String.length input > 1 then
+                String.make 1 (Char.uppercase_ascii input.[0])
+                ^ String.make 1 (Char.uppercase_ascii input.[1])
+                ^ String.sub input 2 (String.length input - 2)
+              else if String.length input > 0 then
+                String.make 1 (Char.uppercase_ascii input.[0])
+              else input
+            in
+
             let maybe_card =
               try Some (card_of_string input_processed) with _ -> None
             in
@@ -228,7 +230,8 @@ let local_turn (st : state) (my_idx : int) : (message * color option) Lwt.t =
     >>= fun move ->
     match move with
     | Play card when card.color = Wild ->
-        prompt_color () >>= fun color -> Lwt.return (move, Some color)
+        let color = prompt_color () in
+        Lwt.return (move, Some color)
     | _ -> Lwt.return (move, None)
   end
 

@@ -136,21 +136,22 @@ let rec prompt_and_play (top_card : card) (player : player) : card option =
     let input = String.trim (input_line stdin) in
     (* Compare commands in a case-insensitive way so "draw", "Draw", and "DRAW"
        all mean the same thing. Card codes stay case-sensitive (R5). *)
-       let input_lower = String.lowercase_ascii input in
-       let input_processed =
+    let input_lower = String.lowercase_ascii input in
+    if input_lower = "draw" then None
+    else if input_lower = "wild" then Some { color = Wild; value = WildCard }
+    else
+      let input_processed =
         if String.length input > 1 then
-          String.make 1 (Char.uppercase_ascii input.[0]) ^
-          String.make 1 (Char.uppercase_ascii input.[1]) ^
-          String.sub input 2 (String.length input - 2)
+          String.make 1 (Char.uppercase_ascii input.[0])
+          ^ String.make 1 (Char.uppercase_ascii input.[1])
+          ^ String.sub input 2 (String.length input - 2)
         else if String.length input > 0 then
           String.make 1 (Char.uppercase_ascii input.[0])
         else input
       in
-       if input_lower = "draw" then None
-       else
-         let maybe_card =
-           try Some (card_of_string input_processed) with _ -> None
-         in
+      let maybe_card =
+        try Some (card_of_string input_processed) with _ -> None
+      in
       match maybe_card with
       | None ->
           print_endline (input ^ " is not a valid card. Try again!");
@@ -160,8 +161,7 @@ let rec prompt_and_play (top_card : card) (player : player) : card option =
           else (
             print_endline
               (card_to_string card ^ " is not playable right now. Try again!");
-            prompt_and_play top_card player)
-  )
+            prompt_and_play top_card player))
 
 (** [next_player state] determines the next player based on which direction the
     round is going in. *)
@@ -353,8 +353,8 @@ let rec game_loop (state : state) : unit =
                 Printf.printf "%s is skipped!\n" state2.players.(next_idx).name;
                 let skip_to = next_player state2 in
                 { state2 with current_player = skip_to }
-              end else
-                state2
+              end
+              else state2
           | Skip ->
               Printf.printf "%s is skipped!\n" state2.players.(next_idx).name;
               let skip_to = next_player state2 in
@@ -366,7 +366,12 @@ let rec game_loop (state : state) : unit =
               players.(next_idx) <- { target with hand = drawn @ target.hand };
               Printf.printf "%s draws 2 and is skipped!\n" target.name;
               let skip_to = next_player state2 in
-              { state2 with players; draw_pile = pile'; current_player = skip_to }
+              {
+                state2 with
+                players;
+                draw_pile = pile';
+                current_player = skip_to;
+              }
           | _ -> state2
         in
         Printf.printf "Next turn: %s.\n\n"
