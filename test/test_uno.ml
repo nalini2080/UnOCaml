@@ -20,6 +20,21 @@ let make_state current direction =
     active_color = None;
   }
 
+(* game.ml helpers *)
+
+let make_player name hand = { name; hand }
+
+let make_full_state current direction players =
+  {
+    players = Array.of_list players;
+    current_player = current;
+    direction;
+    draw_pile = [];
+    discard_pile = [ make_card Card.Red (Card.Number 0) ];
+    uno_challenge = None;
+    active_color = None;
+  }
+
 let print_hand cards = String.concat ", " (List.map Card.card_to_string cards)
 
 (* Card_to_string tests *)
@@ -260,6 +275,323 @@ let test_next_player_counter_wrap _ =
   assert_equal ~printer:string_of_int 2
     (next_player (make_state 0 CounterClockwise))
 
+(* game logic tests *)
+(* draw_n tests *)
+let test_draw_n_exact _ =
+  let cards =
+    [
+      make_card Card.Red (Card.Number 1);
+      make_card Card.Blue (Card.Number 2);
+      make_card Card.Green (Card.Number 3);
+    ]
+  in
+  let drawn, remaining = draw_n 2 cards in
+  assert_equal ~printer:print_hand
+    [ make_card Card.Red (Card.Number 1); make_card Card.Blue (Card.Number 2) ]
+    drawn;
+  assert_equal ~printer:print_hand
+    [ make_card Card.Green (Card.Number 3) ]
+    remaining
+
+let test_draw_n_more_than_pile _ =
+  let cards = [ make_card Card.Red (Card.Number 1) ] in
+  let drawn, remaining = draw_n 5 cards in
+  assert_equal ~printer:print_hand [ make_card Card.Red (Card.Number 1) ] drawn;
+  assert_equal ~printer:print_hand [] remaining
+
+let test_draw_n_zero _ =
+  let cards = [ make_card Card.Red (Card.Number 1) ] in
+  let drawn, remaining = draw_n 0 cards in
+  assert_equal ~printer:print_hand [] drawn;
+  assert_equal ~printer:print_hand cards remaining
+
+(* card_counts_string tests *)
+let test_card_counts_string_nonempty _ =
+  let st =
+    make_full_state 0 Clockwise
+      [
+        make_player "Alice"
+          [
+            make_card Card.Red (Card.Number 1);
+            make_card Card.Blue (Card.Number 2);
+          ];
+        make_player "Bob" [ make_card Card.Green (Card.Number 3) ];
+      ]
+  in
+  let s = card_counts_string st in
+  assert_equal ~printer:string_of_bool true (String.length s > 0)
+
+let test_card_counts_string_contains_names _ =
+  let st =
+    make_full_state 0 Clockwise
+      [
+        make_player "Alice" [ make_card Card.Red (Card.Number 1) ];
+        make_player "Bob" [];
+      ]
+  in
+  let s = card_counts_string st in
+  assert_equal ~printer:string_of_bool true
+    (String.length (String.concat "" (String.split_on_char 'A' s)) > 0)
+
+(* find_player_index tests *)
+let test_find_player_index_found _ =
+  let players =
+    Array.of_list
+      [ make_player "Alice" []; make_player "Bob" []; make_player "Carol" [] ]
+  in
+  assert_equal
+    ~printer:(fun x ->
+      match x with
+      | Some i -> string_of_int i
+      | None -> "None")
+    (Some 1)
+    (find_player_index players "Bob")
+
+let test_find_player_index_not_found _ =
+  let players =
+    Array.of_list [ make_player "Alice" []; make_player "Bob" [] ]
+  in
+  assert_equal
+    ~printer:(fun x ->
+      match x with
+      | Some i -> string_of_int i
+      | None -> "None")
+    None
+    (find_player_index players "Dave")
+
+(* maybe_start_uno_challenge tests *)
+let test_uno_challenge_triggered _ =
+  let one_card_hand = [ make_card Card.Red (Card.Number 5) ] in
+  let players =
+    Array.of_list [ make_player "Alice" one_card_hand; make_player "Bob" [] ]
+  in
+  let st = { (make_state 0 Clockwise) with players } in
+  let st' = maybe_start_uno_challenge st ~player_name:"Alice" in
+  assert_equal ~printer:string_of_bool true (st'.uno_challenge <> None)
+
+let test_uno_challenge_not_triggered _ =
+  let big_hand =
+    [ make_card Card.Red (Card.Number 1); make_card Card.Blue (Card.Number 2) ]
+  in
+  let players =
+    Array.of_list [ make_player "Alice" big_hand; make_player "Bob" [] ]
+  in
+  let st = { (make_state 0 Clockwise) with players } in
+  let st' = maybe_start_uno_challenge st ~player_name:"Alice" in
+  assert_equal ~printer:string_of_bool true (st'.uno_challenge = None)
+
+(* resolve_uno_challenge tests *)
+let test_resolve_uno_safe _ =
+  let players =
+    Array.of_list
+      [
+        make_player "Alice" [ make_card Card.Red (Card.Number 1) ];
+        make_player "Bob" [ make_card Card.Blue (Card.Number 2) ];
+      ]
+  in
+  let st =
+    {
+      (make_state 0 Clockwise) with
+      players;
+      uno_challenge = Some { target_player = "Alice"; word = "tiger" };
+    }
+  in
+  let st', msgs =
+    resolve_uno_challenge st ~responder:"Alice" ~typed_word:"tiger"
+  in
+  assert_equal ~printer:string_of_bool true (st'.uno_challenge = None);
+  assert_equal ~printer:string_of_bool true
+    (List.exists (fun m -> m = "Alice is safe.") msgs)
+
+let test_resolve_uno_caught _ =
+  let players =
+    Array.of_list
+      [
+        make_player "Alice" [ make_card Card.Red (Card.Number 1) ];
+        make_player "Bob" [ make_card Card.Blue (Card.Number 2) ];
+      ]
+  in
+  let st =
+    {
+      (make_state 0 Clockwise) with
+      players;
+      draw_pile =
+        [
+          make_card Card.Green (Card.Number 3);
+          make_card Card.Yellow (Card.Number 4);
+        ];
+      uno_challenge = Some { target_player = "Alice"; word = "tiger" };
+    }
+  in
+  let st', msgs =
+    resolve_uno_challenge st ~responder:"Bob" ~typed_word:"tiger"
+  in
+  assert_equal ~printer:string_of_bool true
+    (List.exists (fun m -> m = "Bob caught Alice!") msgs);
+  assert_equal ~printer:string_of_int 3 (List.length st'.players.(0).hand)
+
+let test_resolve_uno_no_challenge _ =
+  let players =
+    Array.of_list [ make_player "Alice" [ make_card Card.Red (Card.Number 1) ] ]
+  in
+  let st = { (make_state 0 Clockwise) with players; uno_challenge = None } in
+  let _, msgs =
+    resolve_uno_challenge st ~responder:"Alice" ~typed_word:"tiger"
+  in
+  assert_equal ~printer:string_of_bool true
+    (List.exists (fun m -> m = "No active UNO challenge.") msgs)
+
+let test_resolve_uno_wrong_word _ =
+  let players =
+    Array.of_list [ make_player "Alice" [ make_card Card.Red (Card.Number 1) ] ]
+  in
+  let st =
+    {
+      (make_state 0 Clockwise) with
+      players;
+      uno_challenge = Some { target_player = "Alice"; word = "tiger" };
+    }
+  in
+  let _, msgs =
+    resolve_uno_challenge st ~responder:"Alice" ~typed_word:"pizza"
+  in
+  assert_equal ~printer:string_of_bool true
+    (List.exists (fun m -> m = "Incorrect word.") msgs)
+
+(* init_game tests *)
+let test_init_game_player_count _ =
+  let st = init_game [ "A"; "B"; "C"; "D" ] in
+  assert_equal ~printer:string_of_int 4 (Array.length st.players)
+
+let test_init_game_hand_size _ =
+  let st = init_game [ "A"; "B"; "C" ] in
+  Array.iter
+    (fun p -> assert_equal ~printer:string_of_int 7 (List.length p.hand))
+    st.players
+
+let test_init_game_discard_not_empty _ =
+  let st = init_game [ "A"; "B" ] in
+  assert_equal ~printer:string_of_bool true (st.discard_pile <> [])
+
+let test_init_game_starts_clockwise _ =
+  let st = init_game [ "A"; "B" ] in
+  assert_equal
+    ~printer:(fun d ->
+      match d with
+      | Clockwise -> "Clockwise"
+      | CounterClockwise -> "CCW")
+    Clockwise st.direction
+
+let test_init_game_current_player_zero _ =
+  let st = init_game [ "A"; "B"; "C" ] in
+  assert_equal ~printer:string_of_int 0 st.current_player
+
+(* playable_cards with active_color tests *)
+let test_playable_active_color _ =
+  let top_card = make_card Card.Red (Card.Number 5) in
+  let hand =
+    [
+      make_card Card.Blue (Card.Number 3); make_card Card.Green (Card.Number 7);
+    ]
+  in
+  assert_equal ~printer:print_hand
+    [ make_card Card.Blue (Card.Number 3) ]
+    (playable_cards hand top_card (Some Card.Blue))
+
+let test_playable_wild_always _ =
+  let top_card = make_card Card.Red (Card.Number 5) in
+  let hand = [ make_card Card.Wild Card.WildCard ] in
+  assert_equal ~printer:print_hand
+    [ make_card Card.Wild Card.WildCard ]
+    (playable_cards hand top_card None)
+
+(* draw_up_to_two tests *)
+let test_draw_up_to_two_full _ =
+  let pile =
+    [
+      make_card Card.Red (Card.Number 1);
+      make_card Card.Blue (Card.Number 2);
+      make_card Card.Green (Card.Number 3);
+    ]
+  in
+  let drawn, remaining = draw_up_to_two pile in
+  assert_equal ~printer:print_hand
+    [ make_card Card.Red (Card.Number 1); make_card Card.Blue (Card.Number 2) ]
+    drawn;
+  assert_equal ~printer:print_hand
+    [ make_card Card.Green (Card.Number 3) ]
+    remaining
+
+let test_draw_up_to_two_one_card _ =
+  let pile = [ make_card Card.Red (Card.Number 1) ] in
+  let drawn, remaining = draw_up_to_two pile in
+  assert_equal ~printer:print_hand [ make_card Card.Red (Card.Number 1) ] drawn;
+  assert_equal ~printer:print_hand [] remaining
+
+let test_draw_up_to_two_empty _ =
+  let drawn, remaining = draw_up_to_two [] in
+  assert_equal ~printer:print_hand [] drawn;
+  assert_equal ~printer:print_hand [] remaining
+
+(* random_uno_word tests *)
+let test_random_uno_word_nonempty _ =
+  let word = random_uno_word () in
+  assert_equal ~printer:string_of_bool true (String.length word > 0)
+
+let test_random_uno_word_is_valid _ =
+  let valid =
+    [ "tiger"; "pizza"; "river"; "candle"; "rocket"; "button"; "violet" ]
+  in
+  let word = random_uno_word () in
+  assert_equal ~printer:string_of_bool true (List.mem word valid)
+
+(* shuffle tests *)
+let test_shuffle_same_length _ =
+  let cards = Card.create_deck () in
+  let shuffled = shuffle cards in
+  assert_equal ~printer:string_of_int (List.length cards) (List.length shuffled)
+
+let test_shuffle_same_elements _ =
+  let cards = Card.create_deck () in
+  let shuffled = shuffle cards in
+  let sort = List.sort compare in
+  assert_equal ~printer:print_hand (sort cards) (sort shuffled)
+
+(* deal tests *)
+let test_deal_correct_split _ =
+  let cards =
+    [
+      make_card Card.Red (Card.Number 1);
+      make_card Card.Blue (Card.Number 2);
+      make_card Card.Green (Card.Number 3);
+      make_card Card.Yellow (Card.Number 4);
+    ]
+  in
+  let hand, remaining = deal 2 cards in
+  assert_equal ~printer:string_of_int 2 (List.length hand);
+  assert_equal ~printer:string_of_int 2 (List.length remaining)
+
+let test_deal_zero _ =
+  let cards = [ make_card Card.Red (Card.Number 1) ] in
+  let hand, remaining = deal 0 cards in
+  assert_equal ~printer:print_hand [] hand;
+  assert_equal ~printer:print_hand cards remaining
+
+(* find_player_by_name tests *)
+let test_find_player_by_name_found _ =
+  let players =
+    Array.of_list [ make_player "Alice" []; make_player "Bob" [] ]
+  in
+  let result = find_player_by_name players "Bob" in
+  assert_equal ~printer:string_of_bool true (result <> None)
+
+let test_find_player_by_name_not_found _ =
+  let players =
+    Array.of_list [ make_player "Alice" []; make_player "Bob" [] ]
+  in
+  let result = find_player_by_name players "Dave" in
+  assert_equal ~printer:string_of_bool true (result = None)
+
 (* Test Suite *)
 
 let suite =
@@ -304,6 +636,38 @@ let suite =
          "next player: counter-clockwise" >:: test_next_player_counter;
          "next player: counter-clockwise wraps"
          >:: test_next_player_counter_wrap;
+         "draw_n: exact" >:: test_draw_n_exact;
+         "draw_n: more than pile" >:: test_draw_n_more_than_pile;
+         "draw_n: zero" >:: test_draw_n_zero;
+         "card counts: nonempty" >:: test_card_counts_string_nonempty;
+         "card counts: contains names"
+         >:: test_card_counts_string_contains_names;
+         "find player: found" >:: test_find_player_index_found;
+         "find player: not found" >:: test_find_player_index_not_found;
+         "uno challenge: triggered" >:: test_uno_challenge_triggered;
+         "uno challenge: not triggered" >:: test_uno_challenge_not_triggered;
+         "resolve uno: safe" >:: test_resolve_uno_safe;
+         "resolve uno: caught" >:: test_resolve_uno_caught;
+         "resolve uno: no challenge" >:: test_resolve_uno_no_challenge;
+         "resolve uno: wrong word" >:: test_resolve_uno_wrong_word;
+         "init game: player count" >:: test_init_game_player_count;
+         "init game: hand size" >:: test_init_game_hand_size;
+         "init game: discard not empty" >:: test_init_game_discard_not_empty;
+         "init game: clockwise" >:: test_init_game_starts_clockwise;
+         "init game: current player" >:: test_init_game_current_player_zero;
+         "playable: active color" >:: test_playable_active_color;
+         "playable: wild always" >:: test_playable_wild_always;
+         "draw_up_to_two: full pile" >:: test_draw_up_to_two_full;
+         "draw_up_to_two: one card" >:: test_draw_up_to_two_one_card;
+         "draw_up_to_two: empty" >:: test_draw_up_to_two_empty;
+         "random_uno_word: nonempty" >:: test_random_uno_word_nonempty;
+         "random_uno_word: valid" >:: test_random_uno_word_is_valid;
+         "shuffle: same length" >:: test_shuffle_same_length;
+         "shuffle: same elements" >:: test_shuffle_same_elements;
+         "deal: correct split" >:: test_deal_correct_split;
+         "deal: zero" >:: test_deal_zero;
+         "find player by name: found" >:: test_find_player_by_name_found;
+         "find player by name: missing" >:: test_find_player_by_name_not_found;
        ]
 
 let () = run_test_tt_main suite

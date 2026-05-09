@@ -41,3 +41,8 @@ val resolve_uno_challenge :
 
 val card_counts_string : state -> string
 val draw_n : int -> card list -> card list * card list
+val find_player_index : player array -> string -> int option
+val draw_up_to_two : Card.card list -> Card.card list * Card.card list
+val shuffle : Card.card list -> Card.card list
+val deal : int -> Card.card list -> Card.card list * Card.card list
+val find_player_by_name : player array -> string -> player option

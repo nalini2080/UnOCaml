@@ -19,7 +19,7 @@ pm:
 # Set to false if you don't want your gallery entry to be public.
 publish: true
 # title
-title: "Camel Uno!"
+title: "UnOcaml!"
 # OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
 git-repo: "https://github.coecis.cornell.edu/cmj95/cs3110_final_project.git"
 # Replace the URL with your own demo video.
