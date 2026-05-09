@@ -113,10 +113,14 @@ let apply_move (st : state) (player_idx : int) (move : message)
           let drawn, remaining = draw_n 2 st_after_play.draw_pile in
           st.players.(next_idx) <-
             { next_player_rec with hand = drawn @ next_player_rec.hand };
+          Printf.printf
+            "%s was forced to draw 2 cards and their turn is skipped!\n%!"
+            next_player_rec.name;
           {
             st_after_play with
             draw_pile = remaining;
-            current_player = next_player st_after_play;
+            current_player =
+              next_player { st_after_play with current_player = next_idx };
           }
           |> maybe_start_uno_challenge ~player_name:player.name
       | DrawFour ->
@@ -124,10 +128,14 @@ let apply_move (st : state) (player_idx : int) (move : message)
           let drawn, remaining = draw_n 4 st_after_play.draw_pile in
           st.players.(next_idx) <-
             { next_player_rec with hand = drawn @ next_player_rec.hand };
+          Printf.printf
+            "%s was forced to draw 4 cards and their turn is skipped!\n%!"
+            next_player_rec.name;
           {
             st_after_play with
             draw_pile = remaining;
-            current_player = next_player st_after_play;
+            current_player =
+              next_player { st_after_play with current_player = next_idx };
           }
           |> maybe_start_uno_challenge ~player_name:player.name
       | Reverse ->
@@ -165,7 +173,6 @@ let apply_move (st : state) (player_idx : int) (move : message)
             draw_pile = rest;
             current_player = next_player st;
             uno_challenge = None;
-            active_color = None;
           })
   | _ -> st
 
@@ -342,6 +349,7 @@ let rec guest_wait_for_state_sync (conn : conn) : state option Lwt.t =
   | Some Draw ->
       (* Move notification can arrive before StateSync; keep waiting. *)
       guest_wait_for_state_sync conn
+  | Some (ChooseColor _) -> guest_wait_for_state_sync conn (* this line *)
   | Some (UnoStart (target, word)) ->
       Printf.printf "%s has UNO!\n%!" target;
       Printf.printf "Randomly chosen word is %s\n%!"
@@ -458,6 +466,18 @@ let rec guest_loop (conn : conn) (st : state) (my_idx : int) (round : int) :
                 print_string "Opponent played: ";
                 print_card_colored new_top;
                 print_newline ();
+                let my_old_count = List.length st.players.(my_idx).hand in
+                let my_new_count = List.length st'.players.(my_idx).hand in
+                (match new_top.value with
+                | DrawTwo when my_new_count > my_old_count ->
+                    Printf.printf
+                      "You were forced to draw 2 cards and your turn is skipped!\n\
+                       %!"
+                | DrawFour when my_new_count > my_old_count ->
+                    Printf.printf
+                      "You were forced to draw 4 cards and your turn is skipped!\n\
+                       %!"
+                | _ -> ());
                 flush stdout
             | _ -> Printf.printf "Opponent drew a card.\n%!");
             let round' = next_round st st' round in
