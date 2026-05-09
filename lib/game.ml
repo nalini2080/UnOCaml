@@ -117,19 +117,21 @@ let playable_cards (hand : card list) (top_card : card)
 (** [print_hand hand] prints the [hand], list of cards that the player currently
     has in their hand, to the console. *)
 let print_hand (hand : card list) : unit =
-  print_endline "Your hand:";
-  List.iteri (fun i c -> Printf.printf "  [%d] %s\n" i (card_to_string c)) hand
+  (print_endline "Your hand:";
+   List.iteri (fun i c -> Printf.printf "  [%d] %s\n" i (card_to_string c)) hand)
+  [@coverage off]
 
 (** [print_playable playable top_card] prints [playable], the list of cards that
     the player can play based on the [top_card] *)
-let print_playable (playable : card list) (top_card : card) : unit =
-  if playable = [] then
-    print_endline
-      "No playable cards. Please draw one card and play it if you can."
-  else begin
-    print_endline "Playable cards:";
-    List.iter (fun c -> Printf.printf "  %s\n" (card_to_string c)) playable
-  end
+let print_playable (playable : card list) (_top_card : card) : unit =
+  (if playable = [] then
+     print_endline
+       "No playable cards. Please draw one card and play it if you can."
+   else begin
+     print_endline "Playable cards:";
+     List.iter (fun c -> Printf.printf "  %s\n" (card_to_string c)) playable
+   end)
+  [@coverage off]
 
 (** [prompt_and_play top_card player] controls a players actions and valid moves
     while prompting actions in the console. This is based on the [player] whose
@@ -137,45 +139,44 @@ let print_playable (playable : card list) (top_card : card) : unit =
     played. Returns [None] to mean "draw a card" (or when there are no playable
     cards). *)
 let rec prompt_and_play (top_card : card) (player : player) : card option =
-  Printf.printf "\n--- %s's turn ---\n" player.name;
-  Printf.printf "Top card: %s\n\n" (card_to_string top_card);
-  print_hand player.hand;
-  print_newline ();
-  let playable = playable_cards player.hand top_card None in
-  print_playable playable top_card;
-  print_newline ();
-  if playable = [] then None
-  else (
-    print_string "Enter card or 'draw': ";
-    let input = String.trim (input_line stdin) in
-    (* Compare commands in a case-insensitive way so "draw", "Draw", and "DRAW"
-       all mean the same thing. Card codes stay case-sensitive (R5). *)
-    let input_lower = String.lowercase_ascii input in
-    if input_lower = "draw" then None
-    else if input_lower = "wild" then Some { color = Wild; value = WildCard }
-    else
-      let input_processed =
-        if String.length input > 1 then
-          String.make 1 (Char.uppercase_ascii input.[0])
-          ^ String.make 1 (Char.uppercase_ascii input.[1])
-          ^ String.sub input 2 (String.length input - 2)
-        else if String.length input > 0 then
-          String.make 1 (Char.uppercase_ascii input.[0])
-        else input
-      in
-      let maybe_card =
-        try Some (card_of_string input_processed) with _ -> None
-      in
-      match maybe_card with
-      | None ->
-          print_endline (input ^ " is not a valid card. Try again!");
-          prompt_and_play top_card player
-      | Some card ->
-          if List.exists (fun c -> c = card) playable then Some card
-          else (
-            print_endline
-              (card_to_string card ^ " is not playable right now. Try again!");
-            prompt_and_play top_card player))
+  (Printf.printf "\n--- %s's turn ---\n" player.name;
+   Printf.printf "Top card: %s\n\n" (card_to_string top_card);
+   print_hand player.hand;
+   print_newline ();
+   let playable = playable_cards player.hand top_card None in
+   print_playable playable top_card;
+   print_newline ();
+   if playable = [] then None
+   else (
+     print_string "Enter card or 'draw': ";
+     let input = String.trim (input_line stdin) in
+     let input_lower = String.lowercase_ascii input in
+     if input_lower = "draw" then None
+     else if input_lower = "wild" then Some { color = Wild; value = WildCard }
+     else
+       let input_processed =
+         if String.length input > 1 then
+           String.make 1 (Char.uppercase_ascii input.[0])
+           ^ String.make 1 (Char.uppercase_ascii input.[1])
+           ^ String.sub input 2 (String.length input - 2)
+         else if String.length input > 0 then
+           String.make 1 (Char.uppercase_ascii input.[0])
+         else input
+       in
+       let maybe_card =
+         try Some (card_of_string input_processed) with _ -> None
+       in
+       match maybe_card with
+       | None ->
+           print_endline (input ^ " is not a valid card. Try again!");
+           prompt_and_play top_card player
+       | Some card ->
+           if List.exists (fun c -> c = card) playable then Some card
+           else (
+             print_endline
+               (card_to_string card ^ " is not playable right now. Try again!");
+             prompt_and_play top_card player)))
+  [@coverage off]
 
 (** [next_player state] determines the next player based on which direction the
     round is going in. *)
@@ -230,6 +231,7 @@ let uno_words =
 let random_uno_word () : string =
   let idx = Random.int (List.length uno_words) in
   List.nth uno_words idx
+[@@coverage off]
 
 (** print a short multi-line summary of how many cards each player holds. *)
 let card_counts_string (state : state) : string =
@@ -328,7 +330,6 @@ let rec game_loop (state : state) : unit =
           let new_hand = drawn :: player.hand in
           state.players.(state.current_player) <-
             { player with hand = new_hand };
-          (* Turn advances after a draw; report who drew and who goes next. *)
           let next_idx = next_player state in
           let next_name = state.players.(next_idx).name in
           Printf.printf "%s drew a card.\n" player.name;
@@ -391,3 +392,4 @@ let rec game_loop (state : state) : unit =
         Printf.printf "Next turn: %s.\n\n"
           final_state.players.(final_state.current_player).name;
         game_loop final_state
+[@@coverage off]
