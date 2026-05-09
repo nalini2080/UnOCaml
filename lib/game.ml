@@ -1,13 +1,26 @@
 open Card
 
+(** AF: [Clockwise] means play proceeds in increasing player index order.
+    [CounterClockwise] means play proceeds in decreasing player index order. RI:
+    None *)
+
 type direction =
   | Clockwise
   | CounterClockwise
+
+(** AF: A [player] represents a participant in the game with a [name] and a
+    [hand] of cards currently held. RI: [name] is non-empty. [hand] contains
+    only valid cards. *)
 
 type player = {
   name : string;
   hand : card list;
 }
+
+(** AF: A [uno_challenge] represents an active UNO challenge where
+    [target_player] is the player who must respond and [word] is the word both
+    players race to type. RI: [target_player] matches the name of a player in
+    the current game. [word] is non-empty. *)
 
 type uno_challenge = {
   target_player : string;
@@ -30,6 +43,7 @@ type state = {
     [discard_pile] is non-empty (there is always a top card). All cards in hands
     and draw_pile are valid cards. *)
 
+(** [shuffle lst] returns a uniformly random permutation of [lst]. *)
 let shuffle (lst : card list) : card list =
   let arr = Array.of_list lst in
   let n = Array.length arr in

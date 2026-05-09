@@ -1,9 +1,15 @@
+(** AF: A [color] represents one of the four UNO card colors, or [Wild] for
+    cards that can be played on any color. RI: None *)
 type color =
   | Red
   | Green
   | Blue
   | Yellow
   | Wild
+
+(** AF: A [value] represents the face value of an UNO card. [Number n]
+    represents a numeric card with value [n]. Special cards represent their
+    corresponding UNO action. RI: [Number n] requires [0 <= n <= 9]. *)
 
 type value =
   | Number of int
@@ -12,6 +18,11 @@ type value =
   | Reverse
   | Skip
   | WildCard
+
+(** AF: A [card] represents a single UNO card with a color and a value. A wild
+    card has [color = Wild]. RI: If [color = Wild] then [value] must be
+    [WildCard] or [DrawFour]. If [color <> Wild] then [value] must not be
+    [WildCard] or [DrawFour]. *)
 
 type card = {
   color : color;
