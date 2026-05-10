@@ -847,6 +847,144 @@ let test_message_round_trip_choose_color _ =
   let msg = ChooseColor Card.Red in
   assert_equal msg (message_of_string (message_to_string msg))
 
+let test_message_round_trip_gameover _ =
+  let msg = GameOver "Alice" in
+  assert_equal msg (message_of_string (message_to_string msg))
+
+let test_message_round_trip_unostart _ =
+  let msg = UnoStart ("Alice", "tiger") in
+  assert_equal msg (message_of_string (message_to_string msg))
+
+let test_message_round_trip_unoresponse _ =
+  let msg = UnoResponse "tiger" in
+  assert_equal msg (message_of_string (message_to_string msg))
+
+let test_message_round_trip_unosafe _ =
+  let msg = UnoSafe ("Alice", "tiger") in
+  assert_equal msg (message_of_string (message_to_string msg))
+
+let test_message_round_trip_unocaught _ =
+  let msg = UnoCaught ("Bob", "Alice", "tiger") in
+  assert_equal msg (message_of_string (message_to_string msg))
+
+let test_message_round_trip_statesync _ =
+  let st = init_game [ "Alice"; "Bob" ] in
+  let msg = StateSync st in
+  match message_of_string (message_to_string msg) with
+  | StateSync st' ->
+      assert_equal ~printer:string_of_int st.current_player st'.current_player;
+      assert_equal ~printer:string_of_int (Array.length st.players)
+        (Array.length st'.players)
+  | _ -> assert_failure "Expected StateSync"
+
+let test_state_round_trip_ccw _ =
+  let st = { (init_game [ "Alice"; "Bob" ]) with direction = CounterClockwise } in
+  let st' = state_of_str (state_to_str st) in
+  assert_equal
+    ~printer:(fun d -> match d with Clockwise -> "CW" | CounterClockwise -> "CCW")
+    CounterClockwise st'.direction
+
+let test_state_round_trip_active_color _ =
+  let st = { (init_game [ "Alice"; "Bob" ]) with active_color = Some Card.Blue } in
+  let st' = state_of_str (state_to_str st) in
+  assert_equal
+    ~printer:(fun c -> match c with Some Card.Blue -> "Blue" | _ -> "other")
+    (Some Card.Blue) st'.active_color
+
+let test_state_round_trip_all_colors _ =
+  List.iter (fun color ->
+    let st = { (init_game [ "A"; "B" ]) with active_color = Some color } in
+    let st' = state_of_str (state_to_str st) in
+    assert_equal st.active_color st'.active_color
+  ) Card.[ Red; Green; Blue; Yellow ]
+
+let test_state_round_trip_no_active_color _ =
+  let st = { (init_game [ "Alice"; "Bob" ]) with active_color = None } in
+  let st' = state_of_str (state_to_str st) in
+  assert_equal None st'.active_color
+
+let test_state_round_trip_uno_challenge _ =
+  let st =
+    {
+      (init_game [ "Alice"; "Bob" ]) with
+      uno_challenge = Some { target_player = "Alice"; word = "rocket" };
+    }
+  in
+  let st' = state_of_str (state_to_str st) in
+  assert_equal
+    ~printer:(fun c ->
+      match c with
+      | Some ch -> ch.target_player ^ "~" ^ ch.word
+      | None -> "None")
+    st.uno_challenge st'.uno_challenge
+
+let test_state_round_trip_no_uno_challenge _ =
+  let st = { (init_game [ "Alice"; "Bob" ]) with uno_challenge = None } in
+  let st' = state_of_str (state_to_str st) in
+  assert_equal None st'.uno_challenge
+
+let test_state_round_trip_empty_hand _ =
+  let players =
+    Array.of_list [ make_player "Alice" []; make_player "Bob" [] ]
+  in
+  let st =
+    {
+      players;
+      current_player = 0;
+      direction = Clockwise;
+      draw_pile = [];
+      discard_pile = [ make_card Card.Red (Card.Number 0) ];
+      uno_challenge = None;
+      active_color = None;
+    }
+  in
+  let st' = state_of_str (state_to_str st) in
+  assert_equal ~printer:string_of_int 0
+    (List.length st'.players.(0).hand)
+
+let test_state_round_trip_player_names _ =
+  let st = init_game [ "Alice"; "Bob"; "Carol"; "Dave" ] in
+  let st' = state_of_str (state_to_str st) in
+  Array.iteri (fun i p ->
+    assert_equal ~printer:(fun s -> s) p.name st'.players.(i).name
+  ) st.players
+
+let test_state_round_trip_hand_contents _ =
+  let hand =
+    [
+      make_card Card.Red (Card.Number 5);
+      make_card Card.Blue Card.Skip;
+      make_card Card.Wild Card.DrawFour;
+    ]
+  in
+  let players = Array.of_list [ make_player "Alice" hand; make_player "Bob" [] ] in
+  let st =
+    {
+      players;
+      current_player = 0;
+      direction = Clockwise;
+      draw_pile = [];
+      discard_pile = [ make_card Card.Red (Card.Number 0) ];
+      uno_challenge = None;
+      active_color = None;
+    }
+  in
+  let st' = state_of_str (state_to_str st) in
+  assert_equal ~printer:print_hand hand st'.players.(0).hand
+
+let test_message_of_string_draw _ =
+  assert_equal Draw (message_of_string "DRAW")
+
+let test_message_of_string_gameover _ =
+  assert_equal (GameOver "Bob") (message_of_string "GAMEOVER Bob")
+
+let test_message_of_string_unoresponse _ =
+  assert_equal (UnoResponse "candle") (message_of_string "UNORESPONSE candle")
+
+let test_message_of_string_unknown _ =
+  assert_raises (Failure "Unknown message: BOGUS")
+    (fun () -> message_of_string "BOGUS something")
+
 (* Test Suite *)
 
 let suite =
@@ -949,6 +1087,25 @@ let suite =
          "protocol: message round trip draw" >:: test_message_round_trip_draw;
          "protocol: message round trip choose color"
          >:: test_message_round_trip_choose_color;
+         "protocol: message round trip gameover" >:: test_message_round_trip_gameover;
+         "protocol: message round trip unostart" >:: test_message_round_trip_unostart;
+         "protocol: message round trip unoresponse" >:: test_message_round_trip_unoresponse;
+         "protocol: message round trip unosafe" >:: test_message_round_trip_unosafe;
+         "protocol: message round trip unocaught" >:: test_message_round_trip_unocaught;
+         "protocol: message round trip statesync" >:: test_message_round_trip_statesync;
+         "protocol: state ccw direction" >:: test_state_round_trip_ccw;
+         "protocol: state active color" >:: test_state_round_trip_active_color;
+         "protocol: state all colors" >:: test_state_round_trip_all_colors;
+         "protocol: state no active color" >:: test_state_round_trip_no_active_color;
+         "protocol: state uno challenge" >:: test_state_round_trip_uno_challenge;
+         "protocol: state no uno challenge" >:: test_state_round_trip_no_uno_challenge;
+         "protocol: state empty hand" >:: test_state_round_trip_empty_hand;
+         "protocol: state player names" >:: test_state_round_trip_player_names;
+         "protocol: state hand contents" >:: test_state_round_trip_hand_contents;
+         "protocol: message_of_string draw" >:: test_message_of_string_draw;
+         "protocol: message_of_string gameover" >:: test_message_of_string_gameover;
+         "protocol: message_of_string unoresponse" >:: test_message_of_string_unoresponse;
+         "protocol: message_of_string unknown" >:: test_message_of_string_unknown;
        ]
 
 let () = run_test_tt_main suite
