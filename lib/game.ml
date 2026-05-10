@@ -363,15 +363,17 @@ let rec game_loop (state : state) : unit =
         let final_state =
           match card.value with
           | Reverse ->
-              let n = Array.length state2.players in
-              if n = 2 then begin
-                Printf.printf "%s is skipped!\n" state2.players.(next_idx).name;
-                let skip_to = next_player state2 in
-                { state2 with current_player = skip_to }
-              end
-              else state2
+            let n = Array.length state2.players in
+            if n = 2 then begin
+              Printf.printf "%s's turn was skipped!\n" state2.players.(next_idx).name;
+              let skip_to = next_player state2 in
+              { state2 with current_player = skip_to }
+            end else begin
+              Printf.printf "Direction reversed!\n";
+              state2
+            end
           | Skip ->
-              Printf.printf "%s is skipped!\n" state2.players.(next_idx).name;
+              Printf.printf "%s's turn was skipped!\n" state2.players.(next_idx).name;
               let skip_to = next_player state2 in
               { state2 with current_player = skip_to }
           | DrawTwo ->
