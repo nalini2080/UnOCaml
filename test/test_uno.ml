@@ -1146,29 +1146,31 @@ let test_send_multiple_messages _ =
       Lwt.return_unit)
 
 let test_host_join _ =
-  run_lwt (fun () ->
-      let port = 19876 in
-      let server_thread =
-        host port >>= fun conn ->
-        recv conn >>= fun msg ->
-        assert_equal (Some Draw) msg;
-        Lwt.return_unit
-      in
-      Lwt_unix.sleep 0.05 >>= fun () ->
-      join "127.0.0.1" port >>= fun conn ->
-      send conn Draw >>= fun () -> server_thread)
+  with_no_output (fun () ->
+      run_lwt (fun () ->
+          let port = 19876 in
+          let server_thread =
+            host port >>= fun conn ->
+            recv conn >>= fun msg ->
+            assert_equal (Some Draw) msg;
+            Lwt.return_unit
+          in
+          Lwt_unix.sleep 0.05 >>= fun () ->
+          join "127.0.0.1" port >>= fun conn ->
+          send conn Draw >>= fun () -> server_thread))
 
 let test_host_multi_two_clients _ =
-  run_lwt (fun () ->
-      let port = 19877 in
-      let server_thread =
-        host_multi port 2 >>= fun conns ->
-        assert_equal 2 (List.length conns);
-        Lwt.return_unit
-      in
-      Lwt_unix.sleep 0.05 >>= fun () ->
-      join "127.0.0.1" port >>= fun _c1 ->
-      join "127.0.0.1" port >>= fun _c2 -> server_thread)
+  with_no_output (fun () ->
+      run_lwt (fun () ->
+          let port = 19877 in
+          let server_thread =
+            host_multi port 2 >>= fun conns ->
+            assert_equal 2 (List.length conns);
+            Lwt.return_unit
+          in
+          Lwt_unix.sleep 0.05 >>= fun () ->
+          join "127.0.0.1" port >>= fun _c1 ->
+          join "127.0.0.1" port >>= fun _c2 -> server_thread))
 
 (* Test Suite *)
 
