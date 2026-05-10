@@ -214,14 +214,7 @@ let local_turn (st : state) (my_idx : int) : (message * color option) Lwt.t =
           else if input_lower = "wild" then
             Play { color = Wild; value = WildCard }
           else
-            let input_processed =
-              if String.length input > 1 then
-                String.make 1 (Char.uppercase_ascii input.[0])
-                ^ String.make 1 (Char.uppercase_ascii input.[1])
-                ^ String.sub input 2 (String.length input - 2)
-              else if String.length input > 0 then
-                String.make 1 (Char.uppercase_ascii input.[0])
-              else input
+            let input_processed = String.uppercase_ascii input in
             in
 
             let maybe_card =
