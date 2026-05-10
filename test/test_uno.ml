@@ -21,16 +21,19 @@ let make_state current direction =
     active_color = None;
   }
 
-let make_state_2p current direction =
-  {
-    players = Array.make 2 { name = "x"; hand = [] };
-    current_player = current;
-    direction;
-    draw_pile = [];
-    discard_pile = [ make_card Card.Red (Card.Number 0) ];
-    uno_challenge = None;
-    active_color = None;
-  }
+(* Redirect stdin from a string for testing *)
+let with_stdin input f =
+  let pipe_read, pipe_write = Unix.pipe () in
+  let bytes = Bytes.of_string input in
+  ignore (Unix.write pipe_write bytes 0 (Bytes.length bytes));
+  Unix.close pipe_write;
+  let old_stdin = Unix.dup Unix.stdin in
+  Unix.dup2 pipe_read Unix.stdin;
+  Unix.close pipe_read;
+  let result = f () in
+  Unix.dup2 old_stdin Unix.stdin;
+  Unix.close old_stdin;
+  result
 
 (* game.ml helpers *)
 
@@ -653,6 +656,162 @@ let test_find_player_by_name_not_found _ =
   let result = find_player_by_name players "Dave" in
   assert_equal ~printer:string_of_bool true (result = None)
 
+
+let test_prompt_and_play_draw _ =
+  let top = make_card Card.Red (Card.Number 5) in
+  let player = make_player "Alice" [ make_card Card.Blue (Card.Number 3) ] in
+  let result = with_stdin "draw\n" (fun () -> prompt_and_play top player) in
+  assert_equal ~printer:string_of_bool true (result = None)
+
+let test_prompt_and_play_valid_card _ =
+  let top = make_card Card.Red (Card.Number 5) in
+  let player = make_player "Alice" [ make_card Card.Red (Card.Number 3) ] in
+  let result = with_stdin "R3\n" (fun () -> prompt_and_play top player) in
+  assert_equal ~printer:string_of_bool true
+    (result = Some (make_card Card.Red (Card.Number 3)))
+
+let test_game_loop_win _ =
+  let winning_card = make_card Card.Red (Card.Number 5) in
+  let players =
+    Array.of_list
+      [
+        make_player "Alice" [ winning_card ];
+        make_player "Bob" [ make_card Card.Blue (Card.Number 3) ];
+      ]
+  in
+  let st =
+    {
+      players;
+      current_player = 0;
+      direction = Clockwise;
+      draw_pile = [ make_card Card.Green (Card.Number 1) ];
+      discard_pile = [ make_card Card.Red (Card.Number 2) ];
+      uno_challenge = None;
+      active_color = None;
+    }
+  in
+  with_stdin "R5\n" (fun () -> game_loop st)
+
+let test_game_loop_draw_then_win _ =
+  (* Alice must draw (B3 not playable on R5), draws R7 which IS playable, but
+     game_loop auto-draws and advances turn without asking again. Then Bob has
+     R1 which is playable on R5, Bob plays it and wins. *)
+  let players =
+    Array.of_list
+      [
+        make_player "Alice" [ make_card Card.Blue (Card.Number 3) ];
+        make_player "Bob" [ make_card Card.Red (Card.Number 1) ];
+      ]
+  in
+  let st =
+    {
+      players;
+      current_player = 0;
+      direction = Clockwise;
+      draw_pile = [ make_card Card.Green (Card.Number 2) ];
+      discard_pile = [ make_card Card.Red (Card.Number 5) ];
+      uno_challenge = None;
+      active_color = None;
+    }
+  in
+  (* Alice auto-draws (no playable cards), then Bob plays R1 and wins *)
+  with_stdin "R1\n" (fun () -> game_loop st)
+
+let test_prompt_and_play_invalid_then_valid _ =
+  let top = make_card Card.Red (Card.Number 5) in
+  let player = make_player "Alice" [ make_card Card.Red (Card.Number 3) ] in
+  (* First input is invalid, second is valid *)
+  let result = with_stdin "ZZZ\nR3\n" (fun () -> prompt_and_play top player) in
+  assert_equal ~printer:string_of_bool true
+    (result = Some (make_card Card.Red (Card.Number 3)))
+
+let test_prompt_and_play_nonplayable_then_valid _ =
+  let top = make_card Card.Red (Card.Number 5) in
+  let player =
+    make_player "Alice"
+      [
+        make_card Card.Red (Card.Number 3); make_card Card.Blue (Card.Number 7);
+      ]
+  in
+  (* B7 is not playable on R5, then R3 is valid *)
+  let result = with_stdin "B7\nR3\n" (fun () -> prompt_and_play top player) in
+  assert_equal ~printer:string_of_bool true
+    (result = Some (make_card Card.Red (Card.Number 3)))
+
+let test_game_loop_reverse _ =
+  let players =
+    Array.of_list
+      [
+        make_player "Alice" [ make_card Card.Red Card.Reverse ];
+        make_player "Bob" [ make_card Card.Red (Card.Number 1) ];
+        make_player "Carol" [ make_card Card.Red (Card.Number 2) ];
+      ]
+  in
+  let st =
+    {
+      players;
+      current_player = 0;
+      direction = Clockwise;
+      draw_pile = [];
+      discard_pile = [ make_card Card.Red (Card.Number 5) ];
+      uno_challenge = None;
+      active_color = None;
+    }
+  in
+  (* Alice plays Reverse, direction flips, Carol goes next, Carol plays R2, then
+     Bob plays R1 and wins *)
+  with_stdin "RRev\nR2\nR1\n" (fun () -> game_loop st)
+
+let test_game_loop_skip _ =
+  let players =
+    Array.of_list
+      [
+        make_player "Alice" [ make_card Card.Red Card.Skip ];
+        make_player "Bob" [ make_card Card.Blue (Card.Number 3) ];
+        make_player "Carol" [ make_card Card.Red (Card.Number 1) ];
+      ]
+  in
+  let st =
+    {
+      players;
+      current_player = 0;
+      direction = Clockwise;
+      draw_pile = [];
+      discard_pile = [ make_card Card.Red (Card.Number 5) ];
+      uno_challenge = None;
+      active_color = None;
+    }
+  in
+  (* Alice plays Skip, Bob is skipped, Carol plays R1 and wins *)
+  with_stdin "RSkip\nR1\n" (fun () -> game_loop st)
+
+let test_game_loop_draw_two _ =
+  let players =
+    Array.of_list
+      [
+        make_player "Alice" [ make_card Card.Red Card.DrawTwo ];
+        make_player "Bob" [ make_card Card.Blue (Card.Number 3) ];
+        make_player "Carol" [ make_card Card.Red (Card.Number 1) ];
+      ]
+  in
+  let st =
+    {
+      players;
+      current_player = 0;
+      direction = Clockwise;
+      draw_pile =
+        [
+          make_card Card.Green (Card.Number 4);
+          make_card Card.Green (Card.Number 5);
+        ];
+      discard_pile = [ make_card Card.Red (Card.Number 5) ];
+      uno_challenge = None;
+      active_color = None;
+    }
+  in
+  (* Alice plays R+2, Bob draws 2 and is skipped, Carol plays R1 and wins *)
+  with_stdin "R+2\nR1\n" (fun () -> game_loop st)
+
 let test_state_round_trip _ =
   let st = init_game [ "Alice"; "Bob" ] in
   let st' = state_of_str (state_to_str st) in
@@ -674,6 +833,7 @@ let test_message_round_trip_draw _ =
 let test_message_round_trip_choose_color _ =
   let msg = ChooseColor Card.Red in
   assert_equal msg (message_of_string (message_to_string msg))
+
 
 (* Test Suite *)
 
@@ -761,10 +921,24 @@ let suite =
          "deal: zero" >:: test_deal_zero;
          "find player by name: found" >:: test_find_player_by_name_found;
          "find player by name: missing" >:: test_find_player_by_name_not_found;
+
+         "prompt_and_play_draw" >:: test_prompt_and_play_draw;
+         "prompt_and_play_valid_card" >:: test_prompt_and_play_valid_card;
+         "game_loop: win" >:: test_game_loop_win;
+         "game_loop: draw then win" >:: test_game_loop_draw_then_win;
+         "prompt_and_play: invalid then valid"
+         >:: test_prompt_and_play_invalid_then_valid;
+         "prompt_and_play: nonplayable then valid"
+         >:: test_prompt_and_play_nonplayable_then_valid;
+         "game_loop: reverse" >:: test_game_loop_reverse;
+         "game_loop: skip" >:: test_game_loop_skip;
+         "game_loop: draw two" >:: test_game_loop_draw_two;
+
          "protocol: state round trip" >:: test_state_round_trip;
          "protocol: message round trip play" >:: test_message_round_trip_play;
          "protocol: message round trip draw" >:: test_message_round_trip_draw;
          "protocol: message round trip choose color" >:: test_message_round_trip_choose_color;
+
        ]
 
 let () = run_test_tt_main suite
