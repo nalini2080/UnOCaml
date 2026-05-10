@@ -8,7 +8,7 @@ Authors: Bea Rose Buenaventura (brb234)
 
 # UNO
  
-A multiplayer UNO game playable in the terminal, written in OCaml. Supports 4 players over a local network or on the same device.
+A multiplayer UNO game playable in the terminal, written in OCaml. Supports exactly 4 players over a local network or on the same device.
  
 ---
  
