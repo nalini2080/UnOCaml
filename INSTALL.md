@@ -27,9 +27,9 @@ dune build
  
 ---
  
-## Hosting a Game (4 players, same device)
+## Option 1: Hosting a Game on same device (4 terminal windows)
  
-Open four terminals. Run Terminal 1 first, then the others in any order. The game starts automatically once all four players have joined.
+Open four terminals and nagivate to the project root. Run Terminal 1 first, then the others in any order. The game starts automatically once all four players have joined.
  
 **Terminal 1 (host):**
 ```
