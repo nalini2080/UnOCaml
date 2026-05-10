@@ -2,6 +2,8 @@ open OUnit2
 open Uno
 open Game
 open Protocol
+open Network
+open Lwt.Infix
 
 (* Helper functions *)
 
@@ -985,6 +987,146 @@ let test_message_of_string_unknown _ =
   assert_raises (Failure "Unknown message: BOGUS")
     (fun () -> message_of_string "BOGUS something")
 
+(** Creates a pair of in-memory connections using Lwt_io pipes. *)
+let run_lwt f = Lwt_main.run (f ())
+
+let test_send_recv_draw _ =
+  run_lwt (fun () ->
+    let (ic, oc) = Lwt_io.pipe () in
+    let sender = { ic; oc } in
+    let receiver = { ic; oc } in
+    send sender Draw >>= fun () ->
+    recv receiver >>= fun result ->
+    assert_equal (Some Draw) result;
+    Lwt.return_unit)
+
+let test_send_recv_play _ =
+  run_lwt (fun () ->
+    let (ic, oc) = Lwt_io.pipe () in
+    let conn = { ic; oc } in
+    let card = make_card Card.Red (Card.Number 5) in
+    send conn (Play card) >>= fun () ->
+    recv conn >>= fun result ->
+    assert_equal (Some (Play card)) result;
+    Lwt.return_unit)
+
+let test_send_recv_gameover _ =
+  run_lwt (fun () ->
+    let (ic, oc) = Lwt_io.pipe () in
+    let conn = { ic; oc } in
+    send conn (GameOver "Alice") >>= fun () ->
+    recv conn >>= fun result ->
+    assert_equal (Some (GameOver "Alice")) result;
+    Lwt.return_unit)
+
+let test_send_recv_unostart _ =
+  run_lwt (fun () ->
+    let (ic, oc) = Lwt_io.pipe () in
+    let conn = { ic; oc } in
+    send conn (UnoStart ("Alice", "tiger")) >>= fun () ->
+    recv conn >>= fun result ->
+    assert_equal (Some (UnoStart ("Alice", "tiger"))) result;
+    Lwt.return_unit)
+
+let test_send_recv_unoresponse _ =
+  run_lwt (fun () ->
+    let (ic, oc) = Lwt_io.pipe () in
+    let conn = { ic; oc } in
+    send conn (UnoResponse "tiger") >>= fun () ->
+    recv conn >>= fun result ->
+    assert_equal (Some (UnoResponse "tiger")) result;
+    Lwt.return_unit)
+
+let test_send_recv_unosafe _ =
+  run_lwt (fun () ->
+    let (ic, oc) = Lwt_io.pipe () in
+    let conn = { ic; oc } in
+    send conn (UnoSafe ("Alice", "tiger")) >>= fun () ->
+    recv conn >>= fun result ->
+    assert_equal (Some (UnoSafe ("Alice", "tiger"))) result;
+    Lwt.return_unit)
+
+let test_send_recv_unocaught _ =
+  run_lwt (fun () ->
+    let (ic, oc) = Lwt_io.pipe () in
+    let conn = { ic; oc } in
+    send conn (UnoCaught ("Bob", "Alice", "tiger")) >>= fun () ->
+    recv conn >>= fun result ->
+    assert_equal (Some (UnoCaught ("Bob", "Alice", "tiger"))) result;
+    Lwt.return_unit)
+
+let test_send_recv_choose_color _ =
+  run_lwt (fun () ->
+    let (ic, oc) = Lwt_io.pipe () in
+    let conn = { ic; oc } in
+    send conn (ChooseColor Card.Blue) >>= fun () ->
+    recv conn >>= fun result ->
+    assert_equal (Some (ChooseColor Card.Blue)) result;
+    Lwt.return_unit)
+
+let test_send_recv_statesync _ =
+  run_lwt (fun () ->
+    let (ic, oc) = Lwt_io.pipe () in
+    let conn = { ic; oc } in
+    let st = init_game [ "Alice"; "Bob" ] in
+    send conn (StateSync st) >>= fun () ->
+    recv conn >>= fun result ->
+    (match result with
+    | Some (StateSync st') ->
+        assert_equal st.current_player st'.current_player;
+        assert_equal (Array.length st.players) (Array.length st'.players)
+    | _ -> assert_failure "Expected StateSync");
+    Lwt.return_unit)
+
+let test_recv_invalid_message _ =
+  run_lwt (fun () ->
+    let (ic, oc) = Lwt_io.pipe () in
+    let conn = { ic; oc } in
+    (* Write a garbage line directly *)
+    Lwt_io.write_line oc "BOGUS garbage" >>= fun () ->
+    recv conn >>= fun result ->
+    assert_equal None result;
+    Lwt.return_unit)
+
+let test_send_multiple_messages _ =
+  run_lwt (fun () ->
+    let (ic, oc) = Lwt_io.pipe () in
+    let conn = { ic; oc } in
+    send conn Draw >>= fun () ->
+    send conn (GameOver "Bob") >>= fun () ->
+    recv conn >>= fun r1 ->
+    recv conn >>= fun r2 ->
+    assert_equal (Some Draw) r1;
+    assert_equal (Some (GameOver "Bob")) r2;
+    Lwt.return_unit)
+
+let test_host_join _ =
+  run_lwt (fun () ->
+    let port = 19876 in
+    let server_thread =
+      host port >>= fun conn ->
+      recv conn >>= fun msg ->
+      assert_equal (Some Draw) msg;
+      Lwt.return_unit
+    in
+    Lwt_unix.sleep 0.05 >>= fun () ->
+    join "127.0.0.1" port >>= fun conn ->
+    send conn Draw >>= fun () ->
+    server_thread)
+
+let test_host_multi_two_clients _ =
+  run_lwt (fun () ->
+    let port = 19877 in
+    let server_thread =
+      host_multi port 2 >>= fun conns ->
+      assert_equal 2 (List.length conns);
+      Lwt.return_unit
+    in
+    Lwt_unix.sleep 0.05 >>= fun () ->
+    join "127.0.0.1" port >>= fun _c1 ->
+    join "127.0.0.1" port >>= fun _c2 ->
+    server_thread)
+
 (* Test Suite *)
 
 let suite =
@@ -1106,6 +1248,19 @@ let suite =
          "protocol: message_of_string gameover" >:: test_message_of_string_gameover;
          "protocol: message_of_string unoresponse" >:: test_message_of_string_unoresponse;
          "protocol: message_of_string unknown" >:: test_message_of_string_unknown;
+         "network: send/recv draw" >:: test_send_recv_draw;
+         "network: send/recv play" >:: test_send_recv_play;
+         "network: send/recv gameover" >:: test_send_recv_gameover;
+         "network: send/recv unostart" >:: test_send_recv_unostart;
+         "network: send/recv unoresponse" >:: test_send_recv_unoresponse;
+         "network: send/recv unosafe" >:: test_send_recv_unosafe;
+         "network: send/recv unocaught" >:: test_send_recv_unocaught;
+         "network: send/recv choose color" >:: test_send_recv_choose_color;
+         "network: send/recv statesync" >:: test_send_recv_statesync;
+         "network: recv invalid message" >:: test_recv_invalid_message;
+         "network: send multiple messages" >:: test_send_multiple_messages;
+         "network: host join" >:: test_host_join;
+         "network: host multi two clients" >:: test_host_multi_two_clients;
        ]
 
 let () = run_test_tt_main suite
