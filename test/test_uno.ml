@@ -21,6 +21,17 @@ let make_state current direction =
     active_color = None;
   }
 
+let make_state_2p current direction =
+  {
+    players = Array.make 2 { name = "x"; hand = [] };
+    current_player = current;
+    direction;
+    draw_pile = [];
+    discard_pile = [ make_card Card.Red (Card.Number 0) ];
+    uno_challenge = None;
+    active_color = None;
+  }
+
 (* Redirect stdin from a string for testing *)
 let with_stdin input f =
   let pipe_read, pipe_write = Unix.pipe () in
@@ -656,7 +667,6 @@ let test_find_player_by_name_not_found _ =
   let result = find_player_by_name players "Dave" in
   assert_equal ~printer:string_of_bool true (result = None)
 
-
 let test_prompt_and_play_draw _ =
   let top = make_card Card.Red (Card.Number 5) in
   let player = make_player "Alice" [ make_card Card.Blue (Card.Number 3) ] in
@@ -817,10 +827,13 @@ let test_state_round_trip _ =
   let st' = state_of_str (state_to_str st) in
   assert_equal ~printer:string_of_int st.current_player st'.current_player;
   assert_equal
-    ~printer:(fun d -> match d with Clockwise -> "CW" | CounterClockwise -> "CCW")
+    ~printer:(fun d ->
+      match d with
+      | Clockwise -> "CW"
+      | CounterClockwise -> "CCW")
     st.direction st'.direction;
-  assert_equal ~printer:string_of_int
-    (List.length st.draw_pile) (List.length st'.draw_pile)
+  assert_equal ~printer:string_of_int (List.length st.draw_pile)
+    (List.length st'.draw_pile)
 
 let test_message_round_trip_play _ =
   let card = make_card Card.Red (Card.Number 5) in
@@ -833,7 +846,6 @@ let test_message_round_trip_draw _ =
 let test_message_round_trip_choose_color _ =
   let msg = ChooseColor Card.Red in
   assert_equal msg (message_of_string (message_to_string msg))
-
 
 (* Test Suite *)
 
@@ -921,7 +933,6 @@ let suite =
          "deal: zero" >:: test_deal_zero;
          "find player by name: found" >:: test_find_player_by_name_found;
          "find player by name: missing" >:: test_find_player_by_name_not_found;
-
          "prompt_and_play_draw" >:: test_prompt_and_play_draw;
          "prompt_and_play_valid_card" >:: test_prompt_and_play_valid_card;
          "game_loop: win" >:: test_game_loop_win;
@@ -933,12 +944,11 @@ let suite =
          "game_loop: reverse" >:: test_game_loop_reverse;
          "game_loop: skip" >:: test_game_loop_skip;
          "game_loop: draw two" >:: test_game_loop_draw_two;
-
          "protocol: state round trip" >:: test_state_round_trip;
          "protocol: message round trip play" >:: test_message_round_trip_play;
          "protocol: message round trip draw" >:: test_message_round_trip_draw;
-         "protocol: message round trip choose color" >:: test_message_round_trip_choose_color;
-
+         "protocol: message round trip choose color"
+         >:: test_message_round_trip_choose_color;
        ]
 
 let () = run_test_tt_main suite
