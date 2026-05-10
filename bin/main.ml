@@ -242,23 +242,17 @@ let local_turn (st : state) (my_idx : int) : (message * color option) Lwt.t =
     | _ -> Lwt.return (move, None)
   end
 
-let local_uno_reaction (word : string) : string Lwt.t =
-  (* Runs blocking terminal input in a worker thread so network I/O can keep
-     progressing while both players respond. *)
-  Lwt_preemptive.detach
-    (fun () ->
-      let rec read () =
-        (* Keep asking until the player types the correct UNO word. *)
-        Printf.printf "Type the UNO word now: ";
-        flush stdout;
+let local_uno_reaction_timed (word : string) : bool Lwt.t =
+  Printf.printf "⏱  You have 5 seconds — type the word now: %!";
+  let typing_thread =
+    Lwt_preemptive.detach
+      (fun () ->
         let typed = String.trim (input_line stdin) in
-        if String.lowercase_ascii typed = String.lowercase_ascii word then typed
-        else (
-          print_endline "Incorrect word.";
-          read ())
-      in
-      read ())
-    ()
+        String.lowercase_ascii typed = String.lowercase_ascii word)
+      ()
+  in
+  let timeout_thread = Lwt_unix.sleep 5.0 >|= fun () -> false in
+  Lwt.pick [ typing_thread; timeout_thread ]
 
 (* Win check *)
 
@@ -271,13 +265,17 @@ let winner (st : state) =
 let print_uno_outcome_from_message = function
   | UnoSafe (player, _) ->
       print_newline ();
-      Printf.printf "%s typed first!\n%!" player;
-      Printf.printf "%s is safe.\n%!" player
+      Printf.printf "%s typed the word in time — safe!\n%!" player
   | UnoCaught (opponent, target, _) ->
       print_newline ();
-      Printf.printf "%s typed first!\n%!" opponent;
-      Printf.printf "%s caught %s!\n%!" opponent target;
-      Printf.printf "%s draws 2 cards.\n%!" target
+      if opponent = "timeout" then
+        Printf.printf
+          "Time's up! %s failed to type the word and draws 2 cards.\n%!" target
+      else begin
+        Printf.printf "%s typed first!\n%!" opponent;
+        Printf.printf "%s caught %s!\n%!" opponent target;
+        Printf.printf "%s draws 2 cards.\n%!" target
+      end
   | _ -> ()
 
 let maybe_print_round_header (st : state) (round : int) =
@@ -299,69 +297,86 @@ let run_uno_challenge_host (conns : conn list) (st : state) (my_idx : int) :
   | None -> Lwt.return st
   | Some challenge ->
       let host_name = st.players.(my_idx).name in
-      Printf.printf "%s has UNO!\n%!" challenge.target_player;
-      Printf.printf "Randomly chosen word is %s\n%!"
-        (String.uppercase_ascii challenge.word);
-      send_all conns (UnoStart (challenge.target_player, challenge.word))
-      >>= fun () ->
-      let local_first =
-        local_uno_reaction challenge.word >|= fun typed -> (host_name, typed)
+      let target_name = challenge.target_player in
+      Printf.printf "%s has UNO!\n%!" target_name;
+      Printf.printf "Randomly chosen word is %s — %s has 5 seconds!\n%!"
+        (String.uppercase_ascii challenge.word)
+        target_name;
+      send_all conns (UnoStart (target_name, challenge.word)) >>= fun () ->
+      let success_thread =
+        if target_name = host_name then local_uno_reaction_timed challenge.word
+        else
+          match find_player_index st.players target_name with
+          | None -> Lwt.return false
+          | Some target_idx ->
+              let conn_idx = target_idx - 1 in
+              let target_conn = List.nth conns conn_idx in
+              let rec listen () =
+                recv target_conn >>= function
+                | Some (UnoResponse typed) ->
+                    Lwt.return
+                      (String.lowercase_ascii (String.trim typed)
+                      = String.lowercase_ascii challenge.word)
+                | Some _ -> listen ()
+                | None -> Lwt.return false
+              in
+              Lwt.pick [ listen (); (Lwt_unix.sleep 5.0 >|= fun () -> false) ]
       in
-      let guest_threads =
-        List.mapi
-          (fun i conn ->
-            let guest_name = st.players.(i + 1).name in
-            let rec listen () =
-              recv conn >>= function
-              | Some (UnoResponse typed) ->
-                  if
-                    String.lowercase_ascii (String.trim typed)
-                    = String.lowercase_ascii challenge.word
-                  then Lwt.return (guest_name, typed)
-                  else listen ()
-              | Some _ -> listen ()
-              | None ->
-                  Lwt.fail_with
-                    ("Connection lost during UNO challenge from " ^ guest_name)
-            in
-            listen ())
-          conns
-      in
-      Lwt.pick (local_first :: guest_threads) >>= fun (responder, typed_word) ->
-      let st_after, messages =
-        resolve_uno_challenge st ~responder ~typed_word
-      in
+      success_thread >>= fun succeeded ->
       print_newline ();
-      List.iter print_endline messages;
+      let st_after =
+        if succeeded then { st with uno_challenge = None }
+        else
+          let players = Array.copy st.players in
+          match find_player_index players target_name with
+          | Some i ->
+              let drawn, remaining = draw_up_to_two st.draw_pile in
+              players.(i) <-
+                { (players.(i)) with hand = drawn @ players.(i).hand };
+              { st with players; draw_pile = remaining; uno_challenge = None }
+          | None -> { st with uno_challenge = None }
+      in
       let outcome_message =
-        if responder = challenge.target_player then
-          UnoSafe (responder, challenge.word)
-        else UnoCaught (responder, challenge.target_player, challenge.word)
+        if succeeded then begin
+          Printf.printf "%s typed the word in time — safe!\n%!" target_name;
+          UnoSafe (target_name, challenge.word)
+        end
+        else begin
+          Printf.printf
+            "Time's up! %s failed to type the word and draws 2 cards.\n%!"
+            target_name;
+          UnoCaught ("timeout", target_name, challenge.word)
+        end
       in
       send_all conns outcome_message >>= fun () -> Lwt.return st_after
 
-let rec guest_wait_for_state_sync (conn : conn) : state option Lwt.t =
+let rec guest_wait_for_state_sync (conn : conn) (my_name : string) :
+    state option Lwt.t =
   recv conn >>= function
   | Some (StateSync st') -> Lwt.return_some st'
-  | Some (Play _) ->
-      (* Move notification can arrive before StateSync; keep waiting. *)
-      guest_wait_for_state_sync conn
-  | Some Draw ->
-      (* Move notification can arrive before StateSync; keep waiting. *)
-      guest_wait_for_state_sync conn
-  | Some (ChooseColor _) -> guest_wait_for_state_sync conn (* this line *)
+  | Some (Play _) -> guest_wait_for_state_sync conn my_name
+  | Some Draw -> guest_wait_for_state_sync conn my_name
+  | Some (ChooseColor _) -> guest_wait_for_state_sync conn my_name
   | Some (UnoStart (target, word)) ->
       Printf.printf "%s has UNO!\n%!" target;
       Printf.printf "Randomly chosen word is %s\n%!"
         (String.uppercase_ascii word);
-      local_uno_reaction word >>= fun typed ->
-      send conn (UnoResponse typed) >>= fun () -> guest_wait_for_state_sync conn
+      if my_name = target then begin
+        local_uno_reaction_timed word >>= fun succeeded ->
+        let typed = if succeeded then word else "" in
+        send conn (UnoResponse typed) >>= fun () ->
+        guest_wait_for_state_sync conn my_name
+      end
+      else begin
+        Printf.printf "(%s has 5 seconds to type it.)\n%!" target;
+        guest_wait_for_state_sync conn my_name
+      end
   | Some (UnoSafe _ as msg) ->
       print_uno_outcome_from_message msg;
-      guest_wait_for_state_sync conn
+      guest_wait_for_state_sync conn my_name
   | Some (UnoCaught _ as msg) ->
       print_uno_outcome_from_message msg;
-      guest_wait_for_state_sync conn
+      guest_wait_for_state_sync conn my_name
   | Some (GameOver name) ->
       Printf.printf "\n🎉 %s wins!\n%!" name;
       Lwt.return_none
@@ -449,7 +464,8 @@ let rec guest_loop (conn : conn) (st : state) (my_idx : int) (round : int) :
           | Some c -> send conn (ChooseColor c)
           | None -> Lwt.return_unit)
         >>= fun () ->
-        guest_wait_for_state_sync conn >>= function
+        let my_name = st.players.(my_idx).name in
+        guest_wait_for_state_sync conn my_name >>= function
         | Some st' ->
             let round' = next_round st st' round in
             guest_loop conn st' my_idx round'
@@ -459,7 +475,8 @@ let rec guest_loop (conn : conn) (st : state) (my_idx : int) (round : int) :
         (* Host turn: guest waits for messages *)
         Printf.printf "\nWaiting for opponent's move...\n%!";
 
-        guest_wait_for_state_sync conn >>= function
+        let my_name = st.players.(my_idx).name in
+        guest_wait_for_state_sync conn my_name >>= function
         | Some st' ->
             (match (st'.discard_pile, st.discard_pile) with
             | new_top :: _, old_top :: _ when new_top <> old_top ->
