@@ -24,3 +24,7 @@ I worked on creating the cards and inilizing the deck. The deck is made up with 
 Samantha:
 
 I worked on initializing the gamestate file, and implemented functions such as shuffling, dealing cards, and initializing the game. I asked claude for inspiration on how to best split up the functions, and brainstorming what was essential for a gamestate file.
+
+Bea: 
+
+I asked Claude to proofread what I wrote for INSTALL.md and README.md. Claude recommended using the the hashtags for organizaiton.
