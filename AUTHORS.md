@@ -25,7 +25,7 @@ I worked on creating the cards and inilizing the deck. The deck is made up with 
 
 Samantha:
 
-I worked on initializing the gamestate file, and implemented functions such as shuffling, dealing cards, and initializing the game. I asked claude for inspiration on how to best split up the functions, and brainstorming what was essential for a gamestate file.
+I worked on initializing the gamestate file, and implemented functions such as shuffling, dealing cards, and initializing the game. I asked claude for inspiration on how to best split up the functions, and brainstorming what was essential for a gamestate file. In addition, I asked claude to help me with test cases, particularly for testing concurrency, for example opening the Lwt.Infix module in the test file.
 
 Bea: 
 
