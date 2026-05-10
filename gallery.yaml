@@ -30,4 +30,6 @@ desc: >
   or different computers connected on the same IP address with real-time direct feedback. 
   The game supports many of the unique and fun features of Uno including a stack of card 
   currently played, players hands, and their playable cards. It also has all of the original
-  color/number cards of Uno as well as the specialty powerup cards. 
+  color/number cards of Uno as well as the specialty powerup cards. Additionally, the game 
+  adds a super exciting twist on calling Uno; after a player has one card left, they must 
+  type a random word prompted on their screen in 5 seconds, or they must draw another card. 
