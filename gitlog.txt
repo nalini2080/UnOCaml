@@ -1,46 +1,436 @@
-a3dce12 Update AUTHORS.md
-582bd04 Changed the typing a word challenge functionality. Updated INSTALL.md with the installing and initializaing a game instructions. Updated README.md with the game description and rules.
-5fc9965 Merge pull request #10 from cmj95/sam
-8f611e3 adding tests for protocol
-5838548 Merge pull request #9 from cmj95/sam
-10f937c added test cases for reverse and skip cards
-9e7e53b Merge pull request #8 from cmj95/nalini-bisect
-94d856d Added bisect and increased code coverage for game and card.ml files
-3aa9206 updated +2 and +4 impelimentation, players turn is now skipped
-446d6b5 updated Af/RI for card.ml and game.ml
-2853736 added card test cases, color selectioin is now case insensitve, implented wildcard
-acaf41a Updated network.mli, network.ml and main.ml so program supports 4 players. Updated INSTALL.md. Implementation for the Uno word challenge is still buggy as once a player completes the challenge, the terminal/game status is not updated for all players.
-0e14de7 Merge pull request #7 from cmj95/sam
-571dcf7 implemented skip and reverse cards
-5e5f2b8 Merge pull request #6 from cmj95/christina
-a4d08a6 Added colors to the cards
-1762935 Merge pull request #5 from cmj95/Hasset-specialcards
-7f899af Player can now select the next color after +4
-4a59c9e Implimented +2 and +4 cards and updated appropriate mli files
-4d0a4c1 Created plus 2 and plus 4 cards and create a wild color, updated card to string printout
-0c6e3b5 UNO typing challenge
-7aa8545 Updated genai citations
-4b0e5fa added gen ai citation
-8c19840 added ai usage citation
-70db067 Added gallery.yaml and updated install.md
-af6d59e Added examples to option 1 of install.md
-f43d9d7 Updated formatting of files
-c016e27 Updated main.ml, network.ml, dune-project, AUTHORS.md, and INSTALL.md
-a7a13c5 fixed draw input and added game status messages
-ffa917e Created and implemented protocol and network modules.
-488f25b Merge pull request #4 from cmj95/nalini-card-matching
-15a1ba8 Update gitlog.txt
-cf0846d Implemented game logic functions in game.ml
-1e0990a Merge pull request #3 from cmj95/sam
-0a38a0d started implementing game state file
-e5ff1c6 Merge pull request #2 from cmj95/sam
-1ec83e5 Stop tracking _build directory
-d87e8d3 Merge pull request #1 from cmj95/Hasset
-79810b5 created dune project files, inilized deck ofcards with all colors and numbers, created a card to string method
-87c689d created dune project files, inilized deck ofcards with all colors and numbers, created a card to string method
-e23f379 Added my name and net_id
-e43abe1 add cmj95 to README
-f32dbc2 added to readme
-347f00f added my name
-24a2056 Put my name and netid in README.md
-43d537b Initial commit
+*   d1a0d80 2026-05-09 21:56 EDT Merge pull request #14 from cmj95/sam
+|\  
+| * 234dbe2 2026-05-09 21:56 EDT added additional cases for protocol test coverage
+|/  |   
+|    test/test_uno.ml | 157 +++++++++++++++++++++++++++++++++++++++++++++++++++
+|    1 file changed, 157 insertions(+)
+
+*   7746241 2026-05-09 21:53 EDT Merge branch 'main' of github.coecis.cornell.edu:cmj95/cs3110_final_project
+|\  
+| *   c9b2a54 2026-05-09 21:47 EDT Merge pull request #13 from cmj95/sam
+| |\  
+| | * 21f001d 2026-05-09 21:47 EDT fix case sensitivity for reverse
+| |/  | |   
+| |    bin/main.ml | 9 +--------
+| |    1 file changed, 1 insertion(+), 8 deletions(-)
+
+* | 8b21b28 2026-05-09 21:52 EDT updated project description| | 
+| |  gallery.yaml | 7 +++----
+| |  1 file changed, 3 insertions(+), 4 deletions(-)
+
+* | 86cfb78 2026-05-09 21:25 EDT Merge branch 'main' of github.coecis.cornell.edu:cmj95/cs3110_final_project
+|\| 
+| * beaa614 2026-05-09 21:24 EDT Updated INSTALL.md and README.md| | 
+| |  INSTALL.md | 4 ++--
+| |  README.md  | 2 +-
+| |  2 files changed, 3 insertions(+), 3 deletions(-)
+
+* | 70998c1 2026-05-09 21:24 EDT Merge branch 'main' of github.coecis.cornell.edu:cmj95/cs3110_final_project
+|\| 
+| * 96bab2d 2026-05-09 21:23 EDT Debugged protocol| | 
+| |  test/test_uno.ml | 28 +++++++++++++++++++---------
+| |  1 file changed, 19 insertions(+), 9 deletions(-)
+
+* | 0706c3e 2026-05-09 21:03 EDT Merge branch 'main' of github.coecis.cornell.edu:cmj95/cs3110_final_project
+|\| 
+| *   92f01ed 2026-05-09 21:01 EDT Merge pull request #12 from cmj95/nalini-bisect2
+| |\  
+| | *   68f455b 2026-05-09 21:01 EDT Merge branch 'main' into nalini-bisect2
+| | |\  
+| | |/  
+| |/|   
+| | * d27d3da 2026-05-09 20:53 EDT Updated bisect code coverage to game| | | 
+| | |  lib/game.ml      |  97 +++++++++++++-------------
+| | |  test/dune        |   2 +-
+| | |  test/test_uno.ml | 180 +++++++++++++++++++++++++++++++++++++++++++++++++
+| | |  3 files changed, 227 insertions(+), 52 deletions(-)
+
+| | * c3f776f 2026-05-09 20:35 EDT Updated citations| | | 
+| | |  AUTHORS.md | 2 ++
+| | |  1 file changed, 2 insertions(+)
+
+* | | 260a23d 2026-05-09 20:59 EDT Merge branch 'main' of github.coecis.cornell.edu:cmj95/cs3110_final_project
+|\| | 
+| * |   b3865f8 2026-05-09 20:52 EDT Merge pull request #11 from cmj95/sam
+| |\ \  
+| | * | 815595c 2026-05-09 20:51 EDT added feedback when reverse or skip is player
+| |/ /  | | |   
+| | |    bin/main.ml | 31 ++++++++++++++++++++-----------
+| | |    lib/game.ml | 18 ++++++++++--------
+| | |    2 files changed, 30 insertions(+), 19 deletions(-)
+
+* / / f4015e3 2026-05-09 20:55 EDT added citations
+|/ /  | |   
+| |    AUTHORS.md | 2 +-
+| |    1 file changed, 1 insertion(+), 1 deletion(-)
+
+* | bc0f8b4 2026-05-09 20:43 EDT Update gitlog.txt| | 
+| |  gitlog.txt | 239 +++++++++++----------------------------------------------
+| |  1 file changed, 46 insertions(+), 193 deletions(-)
+
+* | a3dce12 2026-05-09 20:39 EDT Update AUTHORS.md| | 
+| |  AUTHORS.md | 6 +++++-
+| |  1 file changed, 5 insertions(+), 1 deletion(-)
+
+* | 582bd04 2026-05-09 20:26 EDT Changed the typing a word challenge functionality. Updated INSTALL.md with the installing and initializaing a game instructions. Updated README.md with the game description and rules.| | 
+| |  INSTALL.md  | 118 +++++++++++++++++++-----------------------
+| |  README.md   |  57 ++++++++++++++++++++
+| |  bin/main.ml | 157 +++++++++++++++++++++++++++++++-------------------------
+| |  3 files changed, 197 insertions(+), 135 deletions(-)
+
+* |   5fc9965 2026-05-09 20:25 EDT Merge pull request #10 from cmj95/sam
+|\ \  
+| * | 8f611e3 2026-05-09 20:24 EDT adding tests for protocol
+|/ /  | |   
+| |    lib/protocol.mli |  7 ++++++
+| |    test/test_uno.ml | 68 ++++++++++++++++++++++++++++++++++++++++++++++++++
+| |    2 files changed, 75 insertions(+)
+
+* |   5838548 2026-05-09 20:06 EDT Merge pull request #9 from cmj95/sam
+|\ \  
+| * | 10f937c 2026-05-09 20:06 EDT added test cases for reverse and skip cards
+|/ /  | |   
+| |    test/test_uno.ml | 29 +++++++++++++++++++++++++++++
+| |    1 file changed, 29 insertions(+)
+
+* | 9e7e53b 2026-05-09 19:38 EDT Merge pull request #8 from cmj95/nalini-bisect
+|\| 
+| * 94d856d 2026-05-09 19:37 EDT Added bisect and increased code coverage for game and card.ml files
+|/  |   
+|    dune-project     |   2 +-
+|    gallery.yaml     |   2 +-
+|    lib/dune         |   4 +-
+|    lib/game.ml      | 102 ++++++++-------
+|    lib/game.mli     |   5 +
+|    test/test_uno.ml | 364 +++++++++++++++++++++++++++++++++++++++++++++++++++
+|    6 files changed, 426 insertions(+), 53 deletions(-)
+
+* 3aa9206 2026-05-09 17:30 EDT updated +2 and +4 impelimentation, players turn is now skipped| 
+|  bin/main.ml | 26 +++++++++++++++++++++++---
+|  1 file changed, 23 insertions(+), 3 deletions(-)
+
+* 446d6b5 2026-05-09 15:28 EDT updated Af/RI for card.ml and game.ml| 
+|  lib/card.ml | 11 +++++++++++
+|  lib/game.ml | 14 ++++++++++++++
+|  2 files changed, 25 insertions(+)
+
+* 2853736 2026-05-09 14:24 EDT added card test cases, color selectioin is now case insensitve, implented wildcard| 
+|  bin/main.ml      |  53 ++++++-------
+|  lib/card.ml      |  22 ++++--
+|  lib/card.mli     |   7 +-
+|  lib/game.ml      |  35 +++++----
+|  test/test_uno.ml | 213 +++++++++++++++++++++++++++++++++++++++++++----------
+|  5 files changed, 241 insertions(+), 89 deletions(-)
+
+* acaf41a 2026-05-08 13:40 EDT Updated network.mli, network.ml and main.ml so program supports 4 players. Updated INSTALL.md. Implementation for the Uno word challenge is still buggy as once a player completes the challenge, the terminal/game status is not updated for all players.| 
+|  INSTALL.md      |  38 ++++++-----
+|  bin/main.ml     | 190 ++++++++++++++++++++++++++++++------------------------
+|  lib/network.ml  |  34 ++++++----
+|  lib/network.mli |   5 ++
+|  4 files changed, 151 insertions(+), 116 deletions(-)
+
+*   0e14de7 2026-05-05 02:53 EDT Merge pull request #7 from cmj95/sam
+|\  
+| * 571dcf7 2026-05-05 02:52 EDT implemented skip and reverse cards
+|/  |   
+|    bin/main.ml  | 30 ++++++++++++++++++++++++--
+|    lib/card.ml  | 21 ++++++++++++++----
+|    lib/card.mli |  7 ++++--
+|    lib/game.ml  | 65 ++++++++++++++++++++++++++++++++++++++++++++++----------
+|    4 files changed, 104 insertions(+), 19 deletions(-)
+
+*   5e5f2b8 2026-05-04 18:37 EDT Merge pull request #6 from cmj95/christina
+|\  
+| * a4d08a6 2026-05-04 18:26 EDT Added colors to the cards
+|/  |   
+|    bin/dune        |  2 +-
+|    bin/main.ml     | 79 +++++++++++++++++++++++++++++++++++++++++++++++------
+|    lib/card.ml     | 22 +++++++++++++++
+|    lib/card.mli    |  4 +++
+|    lib/game.ml     | 19 +++++++++----
+|    lib/protocol.ml | 19 -------------
+|    6 files changed, 110 insertions(+), 35 deletions(-)
+
+*   1762935 2026-05-03 16:01 EDT Merge pull request #5 from cmj95/Hasset-specialcards
+|\  
+| * 7f899af 2026-05-03 15:58 EDT Player can now select the next color after +4| | 
+| |  bin/main.ml      | 71 ++++++++++++++++++++++++++++++++++++++++++++--------
+| |  lib/game.ml      | 16 ++++++++----
+| |  lib/game.mli     |  6 ++++-
+| |  lib/protocol.ml  | 53 ++++++++++++++++++++++++++++-----------
+| |  lib/protocol.mli |  4 ++-
+| |  test/test_uno.ml |  9 ++++---
+| |  6 files changed, 124 insertions(+), 35 deletions(-)
+
+| * 4a59c9e 2026-05-01 01:58 EDT Implimented +2 and +4 cards and updated appropriate mli files| | 
+| |  AUTHORS.md      |  2 +-
+| |  bin/main.ml     | 73 ++++++++++++++++++++++++++++++++++++-----------------
+| |  lib/card.mli    |  6 ++++-
+| |  lib/game.ml     | 70 ++++++++++++++++++++++++++++++++------------------
+| |  lib/game.mli    |  3 +++
+| |  lib/protocol.ml | 17 ++++++++-----
+| |  6 files changed, 115 insertions(+), 56 deletions(-)
+
+| * 4d0a4c1 2026-05-01 01:10 EDT Created plus 2 and plus 4 cards and create a wild color, updated card to string printout
+|/  |   
+|    lib/card.ml | 17 +++++++++++++++--
+|    1 file changed, 15 insertions(+), 2 deletions(-)
+
+* 0c6e3b5 2026-05-02 12:27 EDT UNO typing challenge| 
+|  .DS_Store        | Bin 0 -> 6148 bytes
+|  bin/main.ml      | 207 +++++++++++++++++++++++++++++++++++++++++------------
+|  lib/game.ml      | 121 +++++++++++++++++++++++++++++--
+|  lib/game.mli     |  11 +++
+|  lib/protocol.ml  |  67 +++++++++++++----
+|  lib/protocol.mli |   8 +++
+|  test/test_uno.ml |   1 +
+|  7 files changed, 351 insertions(+), 64 deletions(-)
+
+* 7aa8545 2026-04-24 12:24 EDT Updated genai citations| 
+|  AUTHORS.md | 4 +++-
+|  1 file changed, 3 insertions(+), 1 deletion(-)
+
+* 4b0e5fa 2026-04-24 10:51 EDT added gen ai citation| 
+|  AUTHORS.md | 6 +++++-
+|  1 file changed, 5 insertions(+), 1 deletion(-)
+
+* 8c19840 2026-04-24 00:46 EDT added ai usage citation| 
+|  AUTHORS.md | 6 +++++-
+|  1 file changed, 5 insertions(+), 1 deletion(-)
+
+* 70db067 2026-04-24 00:43 EDT Added gallery.yaml and updated install.md| 
+|  AUTHORS.md   |  6 ++++++
+|  INSTALL.md   |  1 +
+|  gallery.yaml | 34 ++++++++++++++++++++++++++++++++++
+|  3 files changed, 41 insertions(+)
+
+* af6d59e 2026-04-23 23:46 EDT Added examples to option 1 of install.md| 
+|  INSTALL.md | 6 ++++++
+|  1 file changed, 6 insertions(+)
+
+* f43d9d7 2026-04-23 23:39 EDT Updated formatting of files| 
+|  INSTALL.md  |  4 ++--
+|  bin/main.ml | 30 ++++++++----------------------
+|  2 files changed, 10 insertions(+), 24 deletions(-)
+
+* c016e27 2026-04-23 23:29 EDT Updated main.ml, network.ml, dune-project, AUTHORS.md, and INSTALL.md| 
+|  AUTHORS.md     |   8 +-
+|  INSTALL.md     |  55 +++++++++++++
+|  bin/dune       |   3 +-
+|  bin/main.ml    | 241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+|  dune-project   |  25 ------
+|  lib/network.ml |  67 +++++++++++-----
+|  6 files changed, 351 insertions(+), 48 deletions(-)
+
+* a7a13c5 2026-04-23 20:53 EDT fixed draw input and added game status messages| 
+|  lib/game.ml | 23 +++++++++++++++++++----
+|  1 file changed, 19 insertions(+), 4 deletions(-)
+
+* ffa917e 2026-04-23 20:31 EDT Created and implemented protocol and network modules.| 
+|  lib/dune         |   3 +-
+|  lib/network.ml   |  45 +++++++++++++++++++++
+|  lib/network.mli  |  19 +++++++++
+|  lib/protocol.ml  | 112 +++++++++++++++++++++++++++++++++++++++++++++++++++++
+|  lib/protocol.mli |  15 +++++++
+|  5 files changed, 193 insertions(+), 1 deletion(-)
+
+*   488f25b 2026-04-23 19:18 EDT Merge pull request #4 from cmj95/nalini-card-matching
+|\  
+| * 15a1ba8 2026-04-23 18:41 EDT Update gitlog.txt| | 
+| |  gitlog.txt | 193 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+| |  1 file changed, 193 insertions(+)
+
+| * cf0846d 2026-04-23 18:36 EDT Implemented game logic functions in game.ml
+|/  |   
+|    .ocamlformat     |   6 ++
+|    AUTHORS.md       |   4 ++
+|    bin/main.ml      |   3 +
+|    lib/card.ml      |  30 +++++----
+|    lib/card.mli     |  18 +++---
+|    lib/game.ml      | 152 +++++++++++++++++++++++++++++++++++---------
+|    lib/game.mli     |  19 ++++--
+|    test/test_uno.ml | 175 ++++++++++++++++++++++++++++++++++++++++++++++-----
+|    8 files changed, 336 insertions(+), 71 deletions(-)
+
+*   1e0990a 2026-04-21 01:37 EDT Merge pull request #3 from cmj95/sam
+|\  
+| * 0a38a0d 2026-04-21 01:36 EDT started implementing game state file
+|/  |   
+|    lib/dune     |  2 +-
+|    lib/game.ml  | 76 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+|    lib/game.mli | 18 ++++++++++++++
+|    3 files changed, 95 insertions(+), 1 deletion(-)
+
+*   e5ff1c6 2026-04-21 00:11 EDT Merge pull request #2 from cmj95/sam
+|\  
+| * 1ec83e5 2026-04-21 00:11 EDT Stop tracking _build directory
+|/  |   
+|    .gitignore                                       |   3 ++
+|    ...est-test_uno-fde851b107f72facb8908a1d75f17eeb |   0
+|    _build/.db                                       | Bin 3002 -> 0 bytes
+|    _build/.digest-db                                | Bin 11923 -> 0 bytes
+|    _build/.filesystem-clock                         |   1 -
+|    _build/.lock                                     |   0
+|    _build/.sandbox/.hg/requires                     |   1 -
+|    _build/default/.dune/configurator                |   2 -
+|    _build/default/.dune/configurator.v2             |   1 -
+|    _build/default/META.uno                          |   0
+|    _build/default/README.md                         |   7 ----
+|    .../bin/.main.eobjs/byte/dune__exe__Main.cmi     | Bin 205 -> 0 bytes
+|    .../bin/.main.eobjs/byte/dune__exe__Main.cmti    | Bin 2540 -> 0 bytes
+|    .../bin/.main.eobjs/native/dune__exe__Main.cmx   | Bin 216 -> 0 bytes
+|    .../bin/.main.eobjs/native/dune__exe__Main.o     | Bin 1696 -> 0 bytes
+|    _build/default/bin/.merlin-conf/exe-main         | Bin 733 -> 0 bytes
+|    _build/default/bin/main.exe                      | Bin 1702224 -> 0 bytes
+|    _build/default/bin/main.ml                       |   2 -
+|    _build/default/bin/main.mli                      |   1 -
+|    _build/default/lib/.merlin-conf/lib-uno          | Bin 781 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmi        | Bin 182 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmo        | Bin 2063 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmt        | Bin 2713 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmi  | Bin 1116 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmo  | Bin 7030 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmt  | Bin 15377 -> 0 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmti | Bin 7444 -> 0 bytes
+|    _build/default/lib/.uno.objs/native/uno.cmx      | Bin 109 -> 0 bytes
+|    _build/default/lib/.uno.objs/native/uno.o        | Bin 1600 -> 0 bytes
+|    .../default/lib/.uno.objs/native/uno__Card.cmx   | Bin 364 -> 0 bytes
+|    _build/default/lib/.uno.objs/native/uno__Card.o  | Bin 9112 -> 0 bytes
+|    .../lib/.uno.objs/uno__Card.impl.all-deps        |   0
+|    _build/default/lib/.uno.objs/uno__Card.impl.d    |   1 -
+|    .../lib/.uno.objs/uno__Card.intf.all-deps        |   0
+|    _build/default/lib/.uno.objs/uno__Card.intf.d    |   1 -
+|    _build/default/lib/card.ml                       |  39 -------------------
+|    _build/default/lib/card.mli                      |  24 ------------
+|    _build/default/lib/uno.a                         | Bin 11550 -> 0 bytes
+|    _build/default/lib/uno.cma                       | Bin 9067 -> 0 bytes
+|    _build/default/lib/uno.cmxa                      | Bin 451 -> 0 bytes
+|    _build/default/lib/uno.cmxs                      | Bin 24904 -> 0 bytes
+|    _build/default/lib/uno.ml-gen                    |   4 --
+|    _build/default/test/.merlin-conf/exe-test_uno    | Bin 1074 -> 0 bytes
+|    .../.test_uno.eobjs/byte/dune__exe__Test_uno.cmi | Bin 213 -> 0 bytes
+|    .../byte/dune__exe__Test_uno.cmti                | Bin 2867 -> 0 bytes
+|    .../native/dune__exe__Test_uno.cmx               | Bin 1388 -> 0 bytes
+|    .../.test_uno.eobjs/native/dune__exe__Test_uno.o | Bin 9840 -> 0 bytes
+|    _build/default/test/test_uno.exe                 | Bin 4730952 -> 0 bytes
+|    _build/default/test/test_uno.ml                  |  29 --------------
+|    _build/default/test/test_uno.mli                 |   1 -
+|    _build/default/uno.dune-package                  |   4 --
+|    _build/default/uno.install                       |  11 ------
+|    _build/default/uno.opam                          |  32 ---------------
+|    _build/install/default/bin/uno                   |   1 -
+|    _build/install/default/doc/uno/README.md         |   1 -
+|    _build/install/default/lib/uno/META              |   1 -
+|    _build/install/default/lib/uno/dune-package      |   1 -
+|    _build/install/default/lib/uno/opam              |   1 -
+|    _build/trace.csexp                               |   4 --
+|    59 files changed, 3 insertions(+), 170 deletions(-)
+
+*   d87e8d3 2026-04-21 00:01 EDT Merge pull request #1 from cmj95/Hasset
+|\  
+| * 79810b5 2026-04-20 23:59 EDT created dune project files, inilized deck ofcards with all colors and numbers, created a card to string method| | 
+| |  ...est-test_uno-fde851b107f72facb8908a1d75f17eeb |   0
+| |  _build/.db                                       | Bin 2892 -> 3002 bytes
+| |  _build/.digest-db                                | Bin 11813 -> 11923 bytes
+| |  _build/.sandbox/.hg/requires                     |   1 +
+| |  .../native/dune__exe__Test_uno.cmx               | Bin 200 -> 1388 bytes
+| |  .../.test_uno.eobjs/native/dune__exe__Test_uno.o | Bin 1728 -> 9840 bytes
+| |  _build/default/test/test_uno.exe                 | Bin 3440376 -> 4730952 bytes
+| |  _build/default/test/test_uno.ml                  |  29 +++++++++++++++++++
+| |  _build/trace.csexp                               |   5 +++-
+| |  test/test_uno.ml                                 |  29 +++++++++++++++++++
+| |  10 files changed, 63 insertions(+), 1 deletion(-)
+
+| * 87c689d 2026-04-20 01:41 EDT created dune project files, inilized deck ofcards with all colors and numbers, created a card to string method
+|/  |   
+|    INSTALL.md                                       |   0
+|    _build/.db                                       | Bin 0 -> 2892 bytes
+|    _build/.digest-db                                | Bin 0 -> 11813 bytes
+|    _build/.filesystem-clock                         |   1 +
+|    _build/.lock                                     |   0
+|    _build/default/.dune/configurator                |   2 +
+|    _build/default/.dune/configurator.v2             |   1 +
+|    _build/default/META.uno                          |   0
+|    _build/default/README.md                         |   7 ++++
+|    .../bin/.main.eobjs/byte/dune__exe__Main.cmi     | Bin 0 -> 205 bytes
+|    .../bin/.main.eobjs/byte/dune__exe__Main.cmti    | Bin 0 -> 2540 bytes
+|    .../bin/.main.eobjs/native/dune__exe__Main.cmx   | Bin 0 -> 216 bytes
+|    .../bin/.main.eobjs/native/dune__exe__Main.o     | Bin 0 -> 1696 bytes
+|    _build/default/bin/.merlin-conf/exe-main         | Bin 0 -> 733 bytes
+|    _build/default/bin/main.exe                      | Bin 0 -> 1702224 bytes
+|    _build/default/bin/main.ml                       |   2 +
+|    _build/default/bin/main.mli                      |   1 +
+|    _build/default/lib/.merlin-conf/lib-uno          | Bin 0 -> 781 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmi        | Bin 0 -> 182 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmo        | Bin 0 -> 2063 bytes
+|    _build/default/lib/.uno.objs/byte/uno.cmt        | Bin 0 -> 2713 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmi  | Bin 0 -> 1116 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmo  | Bin 0 -> 7030 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmt  | Bin 0 -> 15377 bytes
+|    _build/default/lib/.uno.objs/byte/uno__Card.cmti | Bin 0 -> 7444 bytes
+|    _build/default/lib/.uno.objs/native/uno.cmx      | Bin 0 -> 109 bytes
+|    _build/default/lib/.uno.objs/native/uno.o        | Bin 0 -> 1600 bytes
+|    .../default/lib/.uno.objs/native/uno__Card.cmx   | Bin 0 -> 364 bytes
+|    _build/default/lib/.uno.objs/native/uno__Card.o  | Bin 0 -> 9112 bytes
+|    .../lib/.uno.objs/uno__Card.impl.all-deps        |   0
+|    _build/default/lib/.uno.objs/uno__Card.impl.d    |   1 +
+|    .../lib/.uno.objs/uno__Card.intf.all-deps        |   0
+|    _build/default/lib/.uno.objs/uno__Card.intf.d    |   1 +
+|    _build/default/lib/card.ml                       |  39 +++++++++++++++++++
+|    _build/default/lib/card.mli                      |  24 ++++++++++++
+|    _build/default/lib/uno.a                         | Bin 0 -> 11550 bytes
+|    _build/default/lib/uno.cma                       | Bin 0 -> 9067 bytes
+|    _build/default/lib/uno.cmxa                      | Bin 0 -> 451 bytes
+|    _build/default/lib/uno.cmxs                      | Bin 0 -> 24904 bytes
+|    _build/default/lib/uno.ml-gen                    |   4 ++
+|    _build/default/test/.merlin-conf/exe-test_uno    | Bin 0 -> 1074 bytes
+|    .../.test_uno.eobjs/byte/dune__exe__Test_uno.cmi | Bin 0 -> 213 bytes
+|    .../byte/dune__exe__Test_uno.cmti                | Bin 0 -> 2867 bytes
+|    .../native/dune__exe__Test_uno.cmx               | Bin 0 -> 200 bytes
+|    .../.test_uno.eobjs/native/dune__exe__Test_uno.o | Bin 0 -> 1728 bytes
+|    _build/default/test/test_uno.exe                 | Bin 0 -> 3440376 bytes
+|    _build/default/test/test_uno.ml                  |   0
+|    _build/default/test/test_uno.mli                 |   1 +
+|    _build/default/uno.dune-package                  |   4 ++
+|    _build/default/uno.install                       |  11 ++++++
+|    _build/default/uno.opam                          |  32 +++++++++++++++
+|    _build/install/default/bin/uno                   |   1 +
+|    _build/install/default/doc/uno/README.md         |   1 +
+|    _build/install/default/lib/uno/META              |   1 +
+|    _build/install/default/lib/uno/dune-package      |   1 +
+|    _build/install/default/lib/uno/opam              |   1 +
+|    _build/trace.csexp                               |   1 +
+|    bin/dune                                         |   4 ++
+|    bin/main.ml                                      |   2 +
+|    dune-project                                     |  26 +++++++++++++
+|    lib/card.ml                                      |  39 +++++++++++++++++++
+|    lib/card.mli                                     |  24 ++++++++++++
+|    lib/dune                                         |   3 ++
+|    test/dune                                        |   3 ++
+|    test/test_uno.ml                                 |   0
+|    uno.opam                                         |  32 +++++++++++++++
+|    66 files changed, 270 insertions(+)
+
+* e23f379 2026-03-25 21:29 EDT Added my name and net_id| 
+|  README.md | 1 +
+|  1 file changed, 1 insertion(+)
+
+* e43abe1 2026-03-25 18:26 EDT add cmj95 to README| 
+|  README.md | 3 ++-
+|  1 file changed, 2 insertions(+), 1 deletion(-)
+
+* f32dbc2 2026-03-25 02:41 EDT added to readme| 
+|  README.md | 3 ++-
+|  1 file changed, 2 insertions(+), 1 deletion(-)
+
+* 347f00f 2026-03-24 21:09 EDT added my name| 
+|  README.md | 3 ++-
+|  1 file changed, 2 insertions(+), 1 deletion(-)
+
+* 24a2056 2026-03-24 20:58 EDT Put my name and netid in README.md| 
+|  README.md | 4 +++-
+|  1 file changed, 3 insertions(+), 1 deletion(-)
+
+* 43d537b 2026-03-24 20:08 EDT Initial commit  
+   README.md | 1 +
+   1 file changed, 1 insertion(+)
