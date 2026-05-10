@@ -114,6 +114,14 @@ let test_round_trip_draw_four _ =
   let c = { Card.color = Card.Wild; Card.value = Card.DrawFour } in
   assert_equal c (Card.card_of_string (Card.card_to_string c))
 
+let test_round_trip_reverse _ =
+  let c = make_card Card.Red Card.Reverse in
+  assert_equal c (Card.card_of_string (Card.card_to_string c))
+
+let test_round_trip_skip _ =
+  let c = make_card Card.Blue Card.Skip in
+  assert_equal c (Card.card_of_string (Card.card_to_string c))
+
 (*create_deck tests*)
 let test_deck_size _ = assert_equal 108 (List.length (Card.create_deck ()))
 
@@ -131,6 +139,21 @@ let test_deck_has_plain_wilds _ =
   let deck = Card.create_deck () in
   let plain = List.filter (fun c -> c.Card.value = Card.WildCard) deck in
   assert_equal 4 (List.length plain)
+
+let test_deck_has_draw_twos _ =
+  let deck = Card.create_deck () in
+  let d2s = List.filter (fun c -> c.Card.value = Card.DrawTwo) deck in
+  assert_equal 8 (List.length d2s)
+
+let test_deck_has_reverses _ =
+  let deck = Card.create_deck () in
+  let rs = List.filter (fun c -> c.Card.value = Card.Reverse) deck in
+  assert_equal 8 (List.length rs)
+
+let test_deck_has_skips _ =
+  let deck = Card.create_deck () in
+  let ss = List.filter (fun c -> c.Card.value = Card.Skip) deck in
+  assert_equal 8 (List.length ss)
 
 let test_deck_no_wild_numbers _ =
   (* Wild color should never have a Number value *)
@@ -617,15 +640,21 @@ let suite =
          "round trip: number" >:: test_round_trip_number;
          "round trip: wild" >:: test_round_trip_wild;
          "round trip: draw four" >:: test_round_trip_draw_four;
+         "round trip: reverse" >:: test_round_trip_reverse;
+         "round trip: skip" >:: test_round_trip_skip;
          "deck: correct size" >:: test_deck_size;
          "deck: has wild cards" >:: test_deck_has_wild_cards;
          "deck: has draw fours" >:: test_deck_has_draw_fours;
          "deck: has plain wilds" >:: test_deck_has_plain_wilds;
+         "deck: has draw twos" >:: test_deck_has_draw_twos;
+         "deck: has reverses" >:: test_deck_has_reverses;
+         "deck: has skips" >:: test_deck_has_skips;
          "deck: no wild numbers" >:: test_deck_no_wild_numbers;
          "playable cards: same color match" >:: test_playable_same_color;
          "playable cards: same number match" >:: test_playable_same_number;
          "playable cards: no matches" >:: test_playable_none;
          "playable cards: all match" >:: test_playable_all;
+         "playable cards: active color" >:: test_playable_active_color;
          "remove card: removes first" >:: test_remove_card_first;
          "remove card: removes middle" >:: test_remove_card_middle;
          "remove card: removes last" >:: test_remove_card_last;
