@@ -139,22 +139,31 @@ let apply_move (st : state) (player_idx : int) (move : message)
           }
           |> maybe_start_uno_challenge ~player_name:player.name
       | Reverse ->
-          let new_dir =
-            match st.direction with
-            | Clockwise -> CounterClockwise
-            | CounterClockwise -> Clockwise
-          in
-          let st_reversed = { st_after_play with direction = new_dir } in
-          let next_idx' = next_player st_reversed in
-          let n = Array.length st.players in
+        let new_dir =
+          match st.direction with
+          | Clockwise -> CounterClockwise
+          | CounterClockwise -> Clockwise
+        in
+        let st_reversed = { st_after_play with direction = new_dir } in
+        let next_idx' = next_player st_reversed in
+        let n = Array.length st.players in
+        if n = 2 then begin
+          Printf.printf "Direction reversed — %s's turn is skipped!\n%!"
+            st_reversed.players.(next_idx').name;
           let final_idx =
-            if n = 2 then
-              next_player { st_reversed with current_player = next_idx' }
-            else next_idx'
+            next_player { st_reversed with current_player = next_idx' }
           in
           { st_reversed with current_player = final_idx }
           |> maybe_start_uno_challenge ~player_name:player.name
+        end else begin
+          Printf.printf "Direction reversed! %s goes next.\n%!"
+            st_reversed.players.(next_idx').name;
+          { st_reversed with current_player = next_idx' }
+          |> maybe_start_uno_challenge ~player_name:player.name
+        end
       | Skip ->
+          Printf.printf "%s's turn was skipped!\n%!"
+            st_after_play.players.(next_idx).name;
           let skip_to =
             next_player { st_after_play with current_player = next_idx }
           in
