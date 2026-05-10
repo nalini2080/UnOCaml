@@ -11,6 +11,8 @@ I worked on matching the feature value to the number, but faced some issues with
 
 I asked ChatGPT to help me with formatting for test cases and with adding printer arguments. 
 
+I was having a lot of issues with implementing bisect, so I asked Claude why it kept saying it couldn't locate the tests, after some help, I realized that there was a warning in the game logic file so I was able to fix that. Then, I tried to get our code coverage up to a higher amount so I asked Claude for help, it suggested that I get rid of some of the coverage count for functions that were very difficult to test, so I did and I asked Claude for ideas and debugging for test cases. 
+
 Bea:
 
 I implemented the concurrency aspect of the assignment. After implementing network.ml and protocol.ml, I worked on main.ml. I got a few errors as main.ml would not run after calling dune build. I was getting an unbound module error. I asked Claude why it was not working and it send I did not have open Uno at the top of main.ml.
