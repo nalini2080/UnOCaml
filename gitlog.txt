@@ -1,3 +1,84 @@
+* bc421d9 2026-05-09 23:38 EDT Updated install| 
+|  INSTALL.md | 63 +++++++++++++++++++++++++++++++++++++++++++-----------------
+|  1 file changed, 45 insertions(+), 18 deletions(-)
+
+* d0dc838 2026-05-09 23:22 EDT Updated yaml demo link| 
+|  gallery.yaml | 2 +-
+|  1 file changed, 1 insertion(+), 1 deletion(-)
+
+*   9bd7648 2026-05-09 23:15 EDT Fixed merge conflict Merge branch 'main' of github.coecis.cornell.edu:cmj95/cs3110_final_project
+|\  
+| *   a71a888 2026-05-09 23:14 EDT Merge pull request #18 from cmj95/sam
+| |\  
+| | * 7f0dfb7 2026-05-09 23:13 EDT edited readme description
+| |/  | |   
+| |    README.md | 2 +-
+| |    1 file changed, 1 insertion(+), 1 deletion(-)
+
+* / be445a8 2026-05-09 23:14 EDT Updated yaml and mli spec
+|/  |   
+|    gallery.yaml     |  2 +-
+|    lib/game.mli     | 58 +++++++++++++++++++++++++++++++++++++++++++++++++++-
+|    lib/network.ml   | 33 ------------------------------
+|    lib/protocol.mli | 27 ++++++++++++------------
+|    4 files changed, 71 insertions(+), 49 deletions(-)
+
+* da4bfd4 2026-05-09 23:02 EDT Updated yaml| 
+|  gallery.yaml | 4 +++-
+|  1 file changed, 3 insertions(+), 1 deletion(-)
+
+*   3f6267d 2026-05-09 22:54 EDT Implemented merge
+|\  
+| *   6911f8b 2026-05-09 22:51 EDT Merge pull request #17 from cmj95/sam
+| |\  
+| | * a76e08a 2026-05-09 22:51 EDT fixed case sensitivity bug
+| |/  | |   
+| |    lib/card.ml | 7 ++++---
+| |    1 file changed, 4 insertions(+), 3 deletions(-)
+
+* / 468e33e 2026-05-09 22:54 EDT Updated authors and test files to fix formatting
+|/  |   
+|    AUTHORS.md       | 12 +++++++++++-
+|    lib/protocol.ml  | 23 +++++------------------
+|    test/test_uno.ml |  7 +++++--
+|    3 files changed, 21 insertions(+), 21 deletions(-)
+
+*   7ccc3d7 2026-05-09 22:40 EDT Merge pull request #16 from cmj95/sam
+|\  
+| * 4d47ce2 2026-05-09 22:39 EDT updated Authors.md
+|/  |   
+|    AUTHORS.md | 2 +-
+|    1 file changed, 1 insertion(+), 1 deletion(-)
+
+* 025ee4e 2026-05-09 22:39 EDT Fixed printing of tests| 
+|  test/test_uno.ml | 44 +++++++++++++++++++++++---------------------
+|  1 file changed, 23 insertions(+), 21 deletions(-)
+
+*   857109b 2026-05-09 22:35 EDT Fixed merge conflict and updating printing in tests
+|\  
+| *   4074098 2026-05-09 22:18 EDT Merge pull request #15 from cmj95/sam
+| |\  
+| | * 1b7f4a2 2026-05-09 22:17 EDT added tests for network.ml
+| |/  | |   
+| |    test/test_uno.ml | 155 +++++++++++++++++++++++++++++++++++++++++++++++++
+| |    1 file changed, 155 insertions(+)
+
+* / 94e58c6 2026-05-09 22:27 EDT Removed print statements from test output
+|/  |   
+|    test/test_uno.ml | 158 ++++++++++++++++++++++++++++++++++-----------------
+|    1 file changed, 107 insertions(+), 51 deletions(-)
+
+*   1928638 2026-05-09 22:07 EDT Merge branch 'main' of github.coecis.cornell.edu:cmj95/cs3110_final_project fixed error and merged updates # the commit.
+|\  
+| * bb58b5a 2026-05-09 22:04 EDT updated gitlog| | 
+| |  gitlog.txt | 482 +++++++++++++++++++++++++++++++++++++++++++++++++++------
+| |  1 file changed, 436 insertions(+), 46 deletions(-)
+
+* | e14c741 2026-05-09 22:07 EDT Fixed typo
+|/  |   
+|    bin/main.ml | 44 ++++++++++++++++++++++----------------------
+|    1 file changed, 22 insertions(+), 22 deletions(-)
+
 *   d1a0d80 2026-05-09 21:56 EDT Merge pull request #14 from cmj95/sam
 |\  
 | * 234dbe2 2026-05-09 21:56 EDT added additional cases for protocol test coverage
