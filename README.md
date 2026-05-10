@@ -35,7 +35,7 @@ Type a card to play it, or type `draw` to draw a card. Card format examples:
 | `WD` | Wild Draw Four |
  
 ### Matching rules
-A card is playable if it matches the top card by **color** or by **value**, or if it is a Wild.
+A card is playable if it matches the top card by **color** or by **value**, or if it is a Wild or Wild Draw Four card.
  
 ### Special cards
  
