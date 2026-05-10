@@ -23,3 +23,10 @@ val message_to_string : message -> string
 val message_of_string : string -> message
 (** [message_of_string s] parses [s] back into a [message]. Raises [Failure]
     with a descriptive message on bad input. *)
+
+val state_to_str : Game.state -> string
+(** [state_to_str st] serialises [st] to a string for transmission. *)
+
+val state_of_str : string -> Game.state
+(** [state_of_str s] parses [s] back into a [state]. Raises [Failure] on bad
+    input. *)

@@ -1,6 +1,7 @@
 open OUnit2
 open Uno
 open Game
+open Protocol
 
 (* Helper functions *)
 
@@ -12,6 +13,17 @@ let make_card color value = { Card.color; Card.value }
 let make_state current direction =
   {
     players = Array.make 3 { name = "x"; hand = [] };
+    current_player = current;
+    direction;
+    draw_pile = [];
+    discard_pile = [ make_card Card.Red (Card.Number 0) ];
+    uno_challenge = None;
+    active_color = None;
+  }
+
+let make_state_2p current direction =
+  {
+    players = Array.make 2 { name = "x"; hand = [] };
     current_player = current;
     direction;
     draw_pile = [];
@@ -232,6 +244,24 @@ let test_playable_all _ =
   in
   assert_equal ~printer:print_hand hand (playable_cards hand top_card None)
 
+let test_playable_skip_by_value _ =
+  let top_card = make_card Card.Red Card.Skip in
+  let hand =
+    [ make_card Card.Blue Card.Skip; make_card Card.Green (Card.Number 3) ]
+  in
+  assert_equal ~printer:print_hand
+    [ make_card Card.Blue Card.Skip ]
+    (playable_cards hand top_card None)
+
+let test_playable_reverse_by_value _ =
+  let top_card = make_card Card.Red Card.Reverse in
+  let hand =
+    [ make_card Card.Blue Card.Reverse; make_card Card.Green (Card.Number 3) ]
+  in
+  assert_equal ~printer:print_hand
+    [ make_card Card.Blue Card.Reverse ]
+    (playable_cards hand top_card None)
+
 (* Remove_card tests *)
 
 let test_remove_card_first _ =
@@ -297,6 +327,14 @@ let test_next_player_counter _ =
 let test_next_player_counter_wrap _ =
   assert_equal ~printer:string_of_int 2
     (next_player (make_state 0 CounterClockwise))
+
+let test_next_player_2p_clockwise _ =
+  assert_equal ~printer:string_of_int 1
+    (next_player (make_state_2p 0 Clockwise))
+
+let test_next_player_2p_wrap _ =
+  assert_equal ~printer:string_of_int 0
+    (next_player (make_state_2p 1 Clockwise))
 
 (* game logic tests *)
 (* draw_n tests *)
@@ -615,6 +653,28 @@ let test_find_player_by_name_not_found _ =
   let result = find_player_by_name players "Dave" in
   assert_equal ~printer:string_of_bool true (result = None)
 
+let test_state_round_trip _ =
+  let st = init_game [ "Alice"; "Bob" ] in
+  let st' = state_of_str (state_to_str st) in
+  assert_equal ~printer:string_of_int st.current_player st'.current_player;
+  assert_equal
+    ~printer:(fun d -> match d with Clockwise -> "CW" | CounterClockwise -> "CCW")
+    st.direction st'.direction;
+  assert_equal ~printer:string_of_int
+    (List.length st.draw_pile) (List.length st'.draw_pile)
+
+let test_message_round_trip_play _ =
+  let card = make_card Card.Red (Card.Number 5) in
+  let msg = Play card in
+  assert_equal msg (message_of_string (message_to_string msg))
+
+let test_message_round_trip_draw _ =
+  assert_equal Draw (message_of_string (message_to_string Draw))
+
+let test_message_round_trip_choose_color _ =
+  let msg = ChooseColor Card.Red in
+  assert_equal msg (message_of_string (message_to_string msg))
+
 (* Test Suite *)
 
 let suite =
@@ -654,6 +714,8 @@ let suite =
          "playable cards: same number match" >:: test_playable_same_number;
          "playable cards: no matches" >:: test_playable_none;
          "playable cards: all match" >:: test_playable_all;
+         "playable cards: skip by value" >:: test_playable_skip_by_value;
+         "playable cards: reverse by value" >:: test_playable_reverse_by_value;
          "playable cards: active color" >:: test_playable_active_color;
          "remove card: removes first" >:: test_remove_card_first;
          "remove card: removes middle" >:: test_remove_card_middle;
@@ -665,6 +727,8 @@ let suite =
          "next player: counter-clockwise" >:: test_next_player_counter;
          "next player: counter-clockwise wraps"
          >:: test_next_player_counter_wrap;
+         "next player: 2p clockwise" >:: test_next_player_2p_clockwise;
+         "next player: 2p wrap" >:: test_next_player_2p_wrap;
          "draw_n: exact" >:: test_draw_n_exact;
          "draw_n: more than pile" >:: test_draw_n_more_than_pile;
          "draw_n: zero" >:: test_draw_n_zero;
@@ -697,6 +761,10 @@ let suite =
          "deal: zero" >:: test_deal_zero;
          "find player by name: found" >:: test_find_player_by_name_found;
          "find player by name: missing" >:: test_find_player_by_name_not_found;
+         "protocol: state round trip" >:: test_state_round_trip;
+         "protocol: message round trip play" >:: test_message_round_trip_play;
+         "protocol: message round trip draw" >:: test_message_round_trip_draw;
+         "protocol: message round trip choose color" >:: test_message_round_trip_choose_color;
        ]
 
 let () = run_test_tt_main suite
