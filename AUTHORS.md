@@ -13,6 +13,8 @@ I asked ChatGPT to help me with formatting for test cases and with adding printe
 
 I was having a lot of issues with implementing bisect, so I asked Claude why it kept saying it couldn't locate the tests, after some help, I realized that there was a warning in the game logic file so I was able to fix that. Then, I tried to get our code coverage up to a higher amount so I asked Claude for help, it suggested that I get rid of some of the coverage count for functions that were very difficult to test, so I did and I asked Claude for ideas and debugging for test cases. 
 
+I also asked Claude to help me add printer arguments and update my test cases to not print out values when testing. I also asked Claude for help with making my bisect coverage increase for game. 
+
 Bea:
 
 I implemented the concurrency aspect of the assignment. After implementing network.ml and protocol.ml, I worked on main.ml. I got a few errors as main.ml would not run after calling dune build. I was getting an unbound module error. I asked Claude why it was not working and it send I did not have open Uno at the top of main.ml.
@@ -30,3 +32,11 @@ I worked on initializing the gamestate file, and implemented functions such as s
 Bea: 
 
 I asked Claude to proofread what I wrote for INSTALL.md and README.md. Claude recommended using the the hashtags for organizaiton.
+
+Christina: 
+
+I asked Claude to help me implement a specialized challenge where the player has a few seconds to type a random word in place of calling Uno, before they have to draw cards. I 
+
+I also asked Claude to help me with using ANSITerminal to color the wordle colors. This feature was especially difficult so I asked it for ideas on how to implement this and how to debug this. 
+
+Additionally, I asked Claude for help with making the code not case-sensitive. 

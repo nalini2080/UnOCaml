@@ -1,8 +1,6 @@
 open Card
 open Game
 
-(* ── Types ──────────────────────────────────────────────────────────────── *)
-
 (** Messages sent as one line over TCP between host and guest. *)
 type message =
   | Play of card
@@ -15,21 +13,12 @@ type message =
   | UnoCaught of string * string * string  (** Opponent typed first *)
   | ChooseColor of color
 
-(* ── Card helpers ───────────────────────────────────────────────────────── *)
+(* Wire format (fields separated by '|'): PLAYERS | CURRENT | DIRECTION |
+   DRAW_PILE | DISCARD_PILE | UNO
 
-(* ── State serialisation ────────────────────────────────────────────────── *)
-(*
-   Wire format (fields separated by '|'):
-     PLAYERS | CURRENT | DIRECTION | DRAW_PILE | DISCARD_PILE | UNO
-
-   PLAYERS      = player;player;...
-   player       = name:card,card,...
-   CURRENT      = int
-   DIRECTION    = CW | CCW
-   DRAW_PILE    = card,card,...    (may be empty)
-   DISCARD_PILE = card,card,...
-   UNO          = NONE | player~word
-*)
+   PLAYERS = player;player;... player = name:card,card,... CURRENT = int
+   DIRECTION = CW | CCW DRAW_PILE = card,card,... (may be empty) DISCARD_PILE =
+   card,card,... UNO = NONE | player~word *)
 
 let cards_to_str cs = String.concat "," (List.map card_to_string cs)
 
@@ -105,8 +94,6 @@ let state_of_str s =
           | _ -> None);
       }
   | _ -> failwith ("Bad state: " ^ s)
-
-(* ── Message serialisation ──────────────────────────────────────────────── *)
 
 (** turns message into line of text before send. *)
 let message_to_string = function

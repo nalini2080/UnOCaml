@@ -7,8 +7,7 @@ open Lwt.Infix
 
 (* Helper functions *)
 
-(** [make_card] makes a card with [color] and [number]. . *)
-
+(** [make_card] makes a card with [color] and [number]. *)
 let make_card color value = { Card.color; Card.value }
 
 (** [make_state] makes a 3 player state with [current] player and [direction] *)
@@ -74,8 +73,11 @@ let with_no_output f =
   result
 (* game.ml helpers *)
 
+(** [make_player] creates a player given [name] and [hand]. *)
 let make_player name hand = { name; hand }
 
+(** [make_full_state] creates a game state with players given [current],
+    [direction], and [players]. *)
 let make_full_state current direction players =
   {
     players = Array.of_list players;
@@ -87,6 +89,7 @@ let make_full_state current direction players =
     active_color = None;
   }
 
+(** [print_hand] prints out [cards] inputted to it. *)
 let print_hand cards = String.concat ", " (List.map Card.card_to_string cards)
 
 (* Card_to_string tests *)
