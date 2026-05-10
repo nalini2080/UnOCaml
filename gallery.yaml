@@ -26,9 +26,8 @@ git-repo: "https://github.coecis.cornell.edu/cmj95/cs3110_final_project.git"
 demo-video-url: "https://youtu.be/SUQT3AsmpAE"
 # Write a short, attention-grabbing description of your project.
 desc: >
-  Our project is a two-player game of Uno! It supports players using the same computer
+  Our project is a four-player game of Uno! It supports players using the same computer
   or different computers connected on the same IP address with real-time direct feedback. 
   The game supports many of the unique and fun features of Uno including a stack of card 
-  currently played, players hands, and their playable cards. It also has all of the 
-  color/number cards of Uno. The game is played through the terminal and will be expanded 
-  to support more than two players. It will be expanded to support special cards soon! 
+  currently played, players hands, and their playable cards. It also has all of the original
+  color/number cards of Uno as well as the specialty powerup cards. 
