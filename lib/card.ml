@@ -86,6 +86,7 @@ let card_to_string (card : card) : string =
     input. *)
 let card_of_string s =
   if String.length s < 1 then failwith ("Bad card: " ^ s);
+  let s = String.uppercase_ascii s in
   let color_of_char = function
     | 'R' -> Red
     | 'G' -> Green
@@ -100,9 +101,9 @@ let card_of_string s =
     match rest with
     | "+2" -> DrawTwo
     | "+4" -> DrawFour
-    | "Rev" -> Reverse
-    | "Skip" -> Skip
-    | "ild" -> WildCard
+    | "REV" -> Reverse
+    | "SKIP" -> Skip
+    | "ILD" -> WildCard
     | n -> Number (int_of_string n)
   in
   { color; value }
