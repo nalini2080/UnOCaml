@@ -23,7 +23,7 @@ title: "UnOcaml!"
 # OK if this is a Cornell Github link, but public gallery viewers won't be able to see it.
 git-repo: "https://github.coecis.cornell.edu/cmj95/cs3110_final_project.git"
 # Replace the URL with your own demo video.
-demo-video-url: "https://youtu.be/SUQT3AsmpAE"
+demo-video-url: "https://youtu.be/gEqOL5p3bmc?si=sbAdfLMyLtj0fK5X"
 # Write a short, attention-grabbing description of your project.
 desc: >
   Our project is a four-player game of Uno! It supports players using the same computer
